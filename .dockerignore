@@ -1,0 +1,10 @@
+.git
+.claude
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/coverage
+backups
+docs
+*.log

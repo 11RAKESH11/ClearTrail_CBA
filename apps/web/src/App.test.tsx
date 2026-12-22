@@ -1,0 +1,222 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from './App';
+import { jsonResponse, mockApi, renderApp } from './test/render';
+
+const asha = {
+  id: 'u1',
+  email: 'asha@demobank.test',
+  fullName: 'Asha Rao',
+  role: 'CUSTOMER',
+  mustChangePassword: false,
+};
+const session = (user: object) => ({ accessToken: 'token-1', expiresIn: 900, user });
+const signedOut = () =>
+  jsonResponse(401, { error: { code: 'UNAUTHENTICATED', message: 'Please sign in.' } });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('sign-in flow', () => {
+  it('sends a signed-out visitor to sign in', async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/accounts');
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('signs in and shows the navigation for the role', async () => {
+    const { fetchMock, calls } = mockApi({
+      'POST /auth/refresh': signedOut,
+      'POST /auth/login': () => jsonResponse(200, session(asha)),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/sign-in');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/email/i), 'asha@demobank.test');
+    await user.type(screen.getByLabelText(/^password/i), 'a long test passphrase');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('heading', { name: 'Welcome, Asha' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(nav).toHaveTextContent('Transfer');
+    expect(nav).not.toHaveTextContent('Staff users');
+    expect(calls.find((c) => c.key === 'POST /auth/login')?.body).toEqual({
+      email: 'asha@demobank.test',
+      password: 'a long test passphrase',
+    });
+  });
+
+  it('shows the API error and clears the password on failure', async () => {
+    const { fetchMock } = mockApi({
+      'POST /auth/refresh': signedOut,
+      'POST /auth/login': () =>
+        jsonResponse(401, {
+          error: { code: 'INVALID_CREDENTIALS', message: 'The email or password is incorrect.' },
+        }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/sign-in');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/email/i), 'asha@demobank.test');
+    await user.type(screen.getByLabelText(/^password/i), 'wrong password here');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The email or password is incorrect.',
+    );
+    expect(screen.getByLabelText(/^password/i)).toHaveValue('');
+  });
+
+  it('shows the sign-in throttle countdown from Retry-After', async () => {
+    const { fetchMock } = mockApi({
+      'POST /auth/refresh': signedOut,
+      'POST /auth/login': () =>
+        new Response(JSON.stringify({ error: { message: 'Too many attempts.' } }), {
+          status: 429,
+          headers: { 'Retry-After': '2' },
+        }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/sign-in');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/email/i), 'asha@demobank.test');
+    await user.type(screen.getByLabelText(/^password/i), 'test passphrase');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText(/Try again in [12] seconds/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^password/i), 'test passphrase');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled(), {
+      timeout: 4000,
+    });
+  });
+
+  it('holds a user who must change their password on the password page', async () => {
+    const { fetchMock } = mockApi({
+      'POST /auth/refresh': () =>
+        jsonResponse(200, session({ ...asha, role: 'INVESTIGATOR', mustChangePassword: true })),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/alerts');
+    expect(await screen.findByRole('heading', { name: 'Change password' })).toBeInTheDocument();
+    expect(screen.getByText(/one-time password/)).toBeInTheDocument();
+  });
+
+  it("treats another role's page as not found", async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': () => jsonResponse(200, session(asha)) });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/admin/users');
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  });
+});
+
+describe('customer accounts', () => {
+  it('shows the balance and neutral restriction status and adds a newly opened account', async () => {
+    const { fetchMock, calls } = mockApi({
+      'POST /auth/refresh': () => jsonResponse(200, session(asha)),
+      'GET /accounts': () =>
+        jsonResponse(200, {
+          accounts: [
+            {
+              id: 'a1',
+              number: '•••• 0001',
+              type: 'SAVINGS',
+              balancePaise: 123456,
+              restriction: 'DEBIT',
+              closedAt: null,
+            },
+          ],
+        }),
+      'POST /accounts': () =>
+        jsonResponse(201, {
+          id: 'a2',
+          number: '100000000002',
+          type: 'CURRENT',
+          balancePaise: 0,
+          restriction: 'NONE',
+          closedAt: null,
+        }),
+      'GET /accounts/a1': () =>
+        jsonResponse(200, {
+          id: 'a1',
+          number: '100000000001',
+          type: 'SAVINGS',
+          balancePaise: 123456,
+          restriction: 'DEBIT',
+          closedAt: null,
+        }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/accounts');
+
+    expect(await screen.findByText('₹1,234.56')).toBeInTheDocument();
+    expect(screen.getByText('Restricted. Contact the bank.')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    expect(screen.queryByText('100000000001')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Details for account •••• 0001' }));
+    expect(await screen.findByText('Account number 100000000001')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('combobox', { name: 'Account type' }));
+    await user.click(await screen.findByRole('option', { name: 'Current' }));
+    await user.click(screen.getByRole('button', { name: 'Open account' }));
+
+    expect(await screen.findByRole('rowheader', { name: '•••• 0002' })).toBeInTheDocument();
+    expect(calls.find((call) => call.key === 'POST /accounts')?.body).toEqual({ type: 'CURRENT' });
+  });
+});
+
+it('shows owned cases alongside assigned alerts in My work', async () => {
+  const { fetchMock } = mockApi({
+    'POST /auth/refresh': () => jsonResponse(200, session({ ...asha, role: 'INVESTIGATOR' })),
+    'GET /alerts': () => jsonResponse(200, { items: [], total: 0 }),
+    'GET /cases': () =>
+      jsonResponse(200, {
+        items: [
+          {
+            id: 'c1',
+            number: 'CT-1',
+            customerName: 'Demo Customer',
+            status: 'INVESTIGATING',
+            createdAt: '2026-12-01T00:00:00Z',
+          },
+        ],
+        total: 1,
+      }),
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  renderApp(<App />, '/my-work');
+  const item = await screen.findByRole('link', { name: 'CT-1' });
+  expect(item).toHaveAttribute('href', '/cases?caseId=c1');
+  expect(screen.getByRole('heading', { name: 'Assigned alerts' })).toBeInTheDocument();
+});
+
+describe('session restore', () => {
+  it('sends only one refresh request even when asked twice at once', async () => {
+    const { fetchMock, calls } = mockApi({
+      'POST /auth/refresh': () => jsonResponse(200, session(asha)),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { refreshSession } = await import('./api/client');
+    const [a, b] = await Promise.all([refreshSession(), refreshSession()]);
+    expect(a).toEqual(b);
+    expect(calls.filter((c) => c.key === 'POST /auth/refresh')).toHaveLength(1);
+  });
+
+  it('refreshes an expired access token once and retries the request', async () => {
+    let meCalls = 0;
+    const { fetchMock, calls } = mockApi({
+      'POST /auth/refresh': () => jsonResponse(200, session(asha)),
+      'GET /me': () => (++meCalls === 1 ? signedOut() : jsonResponse(200, asha)),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { api, refreshSession } = await import('./api/client');
+    await refreshSession();
+    await expect(api('/me')).resolves.toEqual(asha);
+    await waitFor(() =>
+      expect(calls.filter((c) => c.key === 'POST /auth/refresh')).toHaveLength(2),
+    );
+    expect(calls.filter((c) => c.key === 'GET /me')[1]?.headers.Authorization).toBe(
+      'Bearer token-1',
+    );
+  });
+});

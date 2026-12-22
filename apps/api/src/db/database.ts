@@ -1,0 +1,382 @@
+import type {
+  BankCode,
+  CustomerRiskFactor,
+  OccupationCode,
+  Role,
+  RuleVersion,
+  TransactionReceipt,
+  TransactionType,
+  TransferPurpose,
+} from '@cleartrail/core';
+import { Kysely, PostgresDialect, type ColumnType, type Generated, type Transaction } from 'kysely';
+import pg from 'pg';
+
+// BIGINT columns hold paise. Return them as numbers, refusing values outside the safe range.
+pg.types.setTypeParser(pg.types.builtins.INT8, (value) => {
+  const n = Number(value);
+  if (!Number.isSafeInteger(n)) {
+    throw new RangeError(`BIGINT value ${value} exceeds the safe integer range`);
+  }
+  return n;
+});
+
+/** A nullable column that may be omitted on insert. */
+type Nullable<T> = ColumnType<T | null, T | null | undefined, T | null>;
+type Json<T = Record<string, unknown>> = ColumnType<T, string, string>;
+type NullableJson<T = Record<string, unknown>> = ColumnType<
+  T | null,
+  string | undefined,
+  string | null
+>;
+
+export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type CustomerRating = Exclude<Severity, 'CRITICAL'>;
+export type RulePolicy = 'ALWAYS' | 'BY_SCORE';
+export type AlertDisposition = 'FALSE_POSITIVE' | 'INCONCLUSIVE' | 'CONFIRMED_SIMULATED';
+
+export type UserStatus = 'ACTIVE' | 'DISABLED';
+export type RevokeReason = 'ROTATED' | 'LOGOUT' | 'REUSE' | 'DISABLED' | 'PASSWORD_CHANGE';
+
+export interface UsersTable {
+  id: Generated<string>;
+  email: string;
+  password_hash: string;
+  full_name: string;
+  role: Role;
+  status: Generated<UserStatus>;
+  must_change_password: Generated<boolean>;
+  failed_count: Generated<number>;
+  failed_window_started_at: Nullable<Date>;
+  locked_until: Nullable<Date>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+  version: Generated<number>;
+}
+
+export interface SessionsTable {
+  id: Generated<string>;
+  user_id: string;
+  family_id: string;
+  token_hash: string;
+  created_at: Generated<Date>;
+  expires_at: Date;
+  revoked_at: Nullable<Date>;
+  revoke_reason: Nullable<RevokeReason>;
+}
+
+export interface CustomersTable {
+  id: Generated<string>;
+  user_id: string;
+  phone: string;
+  occupation_code: OccupationCode;
+  declared_monthly_turnover_paise: number;
+  kyc_status: Generated<'DECLARED'>;
+  transaction_seq: Generated<number>;
+  created_at: Generated<Date>;
+}
+
+export interface AuditLogTable {
+  seq: Generated<number>;
+  created_at: Generated<Date>;
+  actor_id: string | null;
+  action: string;
+  resource_type: string;
+  resource_id: string | null;
+  metadata: ColumnType<Record<string, unknown>, string, never>;
+  request_id: string | null;
+  chain_position: Generated<number>;
+  previous_hash: Generated<string>;
+  entry_hash: Generated<string>;
+}
+
+export interface AccountsTable {
+  id: Generated<string>;
+  customer_id: string | null;
+  number: Generated<string>;
+  type: 'SAVINGS' | 'CURRENT' | 'INTERNAL';
+  balance_paise: Generated<number>;
+  restriction: Generated<'NONE' | 'DEBIT' | 'FULL'>;
+  closed_at: Nullable<Date>;
+  created_at: Generated<Date>;
+}
+
+export interface BeneficiariesTable {
+  id: Generated<string>;
+  customer_id: string;
+  name: string;
+  account_number: string;
+  bank_code: BankCode;
+  created_at: Generated<Date>;
+}
+
+export interface TransactionsTable {
+  id: Generated<string>;
+  type: TransactionType;
+  channel: 'ONLINE' | 'CASH' | 'PAYROLL';
+  status: Generated<'POSTED'>;
+  amount_paise: number;
+  source_account_id: string;
+  target_account_id: string;
+  purpose_code: Nullable<TransferPurpose | 'PAYROLL'>;
+  initiated_by: string;
+  reference: Nullable<string>;
+  beneficiary_name: Nullable<string>;
+  external_bank_code: Nullable<BankCode>;
+  external_account_number: Nullable<string>;
+  posted_at: Generated<Date>;
+}
+
+export interface LedgerEntriesTable {
+  transaction_id: string;
+  account_id: string;
+  direction: 'DEBIT' | 'CREDIT';
+  amount_paise: number;
+  balance_after_paise: number;
+}
+
+export interface IdempotencyKeysTable {
+  user_id: string;
+  key: string;
+  request_hash: string;
+  response: ColumnType<PostingResponse | null, string | undefined, string>;
+  status_code: Nullable<number>;
+}
+
+export type PostingResponse =
+  | TransactionReceipt
+  | {
+      error: { code: string; message: string; details: unknown[]; requestId: string };
+    };
+
+export interface OutboxTasksTable {
+  id: Generated<string>;
+  transaction_id: string;
+  customer_id: string;
+  customer_seq: number;
+  status: Generated<'PENDING' | 'DONE' | 'FAILED'>;
+  attempts: Generated<number>;
+  next_attempt_at: Generated<Date>;
+  last_error: Nullable<string>;
+  created_at: Generated<Date>;
+}
+
+export interface AmlRulesTable {
+  id: Generated<string>;
+  code: string;
+  name: string;
+  description: string;
+  checklist: Json<string[]>;
+}
+
+export interface AmlRuleVersionsTable {
+  id: Generated<string>;
+  rule_id: string;
+  version: number;
+  base_version: Nullable<number>;
+  params: Json;
+  points: number;
+  floor: Nullable<Severity>;
+  policy: RulePolicy;
+  enabled: boolean;
+  status: 'DRAFT' | 'PENDING_APPROVAL' | 'ACTIVE' | 'RETIRED' | 'REJECTED';
+  author_id: Nullable<string>;
+  approver_id: Nullable<string>;
+  created_at: Generated<Date>;
+}
+
+export interface CustomerRiskHistoryTable {
+  id: Generated<string>;
+  customer_id: string;
+  rating: CustomerRating;
+  factors: Json<CustomerRiskFactor[]>;
+  source: 'COMPUTED' | 'OVERRIDE';
+  reason: Nullable<string>;
+  actor_id: Nullable<string>;
+  created_at: Generated<Date>;
+}
+
+export interface EvaluationsTable {
+  id: Generated<string>;
+  transaction_id: string;
+  customer_id: string;
+  customer_seq: number;
+  raw_points: number;
+  score: number;
+  context_points: number;
+  floor: Nullable<Severity>;
+  level: Severity;
+  alert_required: boolean;
+  rule_set: Json<unknown[]>;
+  risk_context: Json;
+  engine_version: string;
+  created_at: Generated<Date>;
+}
+
+export interface EvaluationResultsTable {
+  evaluation_id: string;
+  rule_version_id: string;
+  code: string;
+  version: number;
+  matched: boolean;
+  observed: Json;
+  threshold: Json;
+  contributing_txn_ids: string[];
+  points: number;
+  floor: Nullable<Severity>;
+  policy: RulePolicy;
+}
+
+export interface AlertsTable {
+  id: Generated<string>;
+  customer_id: string;
+  status: Generated<'NEW' | 'IN_REVIEW' | 'PENDING_APPROVAL' | 'ESCALATED' | 'CLOSED'>;
+  level: Severity;
+  score: number;
+  rule_codes: string[];
+  assignee_id: Nullable<string>;
+  disposition: Nullable<AlertDisposition>;
+  rationale: Nullable<string>;
+  previous_alert_id: Nullable<string>;
+  created_at: Generated<Date>;
+  last_activity_at: Generated<Date>;
+  closed_at: Nullable<Date>;
+  version: Generated<number>;
+}
+
+export interface AlertEvaluationsTable {
+  alert_id: string;
+  evaluation_id: string;
+}
+
+export interface ApprovalsTable {
+  id: Generated<string>;
+  kind:
+    | 'ALERT_DISPOSITION'
+    | 'ACCOUNT_RESTRICTION'
+    | 'CASE_CLOSURE'
+    | 'RULE_ACTIVATION'
+    | 'RISK_OVERRIDE';
+  resource_id: string;
+  requested_by: string;
+  decided_by: Nullable<string>;
+  status: Generated<'PENDING' | 'APPROVED' | 'RETURNED' | 'CANCELLED'>;
+  payload: Json;
+  reason: string;
+  decision_reason: Nullable<string>;
+  created_at: Generated<Date>;
+  decided_at: Nullable<Date>;
+  version: Generated<number>;
+}
+
+export interface CasesTable {
+  id: Generated<string>;
+  number: Generated<string>;
+  customer_id: string;
+  status: Generated<'INVESTIGATING' | 'PENDING_APPROVAL' | 'CLOSED'>;
+  owner_id: string;
+  summary: string;
+  outcome: Nullable<'SUSPICIOUS_SIMULATED' | 'NOT_SUSPICIOUS' | 'INCONCLUSIVE'>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+  closed_at: Nullable<Date>;
+  version: Generated<number>;
+}
+
+export interface CaseAlertsTable {
+  case_id: string;
+  alert_id: string;
+}
+
+export interface CaseEventsTable {
+  id: Generated<string>;
+  case_id: string;
+  actor_id: Nullable<string>;
+  kind: string;
+  body: string;
+  created_at: Generated<Date>;
+}
+
+export interface EvidenceItemsTable {
+  id: Generated<string>;
+  case_id: string;
+  source_type: string;
+  source_id: string;
+  snapshot: Json;
+  sha256: string;
+  created_by: string;
+  created_at: Generated<Date>;
+}
+
+export interface BacktestRunsTable {
+  id: Generated<string>;
+  created_by: string;
+  from_at: Date;
+  through_at: Date;
+  baseline: Json<RuleVersion[]>;
+  candidate: Json<RuleVersion[]>;
+  status: Generated<'PENDING' | 'DONE' | 'FAILED'>;
+  summary: NullableJson;
+  error: Nullable<string>;
+  created_at: Generated<Date>;
+  finished_at: Nullable<Date>;
+}
+
+export interface BacktestHitsTable {
+  run_id: string;
+  transaction_id: string;
+  customer_id: string;
+  difference: 'ADDED' | 'REMOVED' | 'UNCHANGED';
+  baseline_score: number;
+  candidate_score: number;
+}
+
+export interface CoverageRunsTable {
+  id: Generated<string>;
+  label_hash: string;
+  generator_version: string;
+  scorecard: Json;
+  created_at: Generated<Date>;
+}
+
+export interface Database {
+  users: UsersTable;
+  sessions: SessionsTable;
+  customers: CustomersTable;
+  accounts: AccountsTable;
+  beneficiaries: BeneficiariesTable;
+  transactions: TransactionsTable;
+  ledger_entries: LedgerEntriesTable;
+  idempotency_keys: IdempotencyKeysTable;
+  outbox_tasks: OutboxTasksTable;
+  aml_rules: AmlRulesTable;
+  aml_rule_versions: AmlRuleVersionsTable;
+  customer_risk_history: CustomerRiskHistoryTable;
+  evaluations: EvaluationsTable;
+  evaluation_results: EvaluationResultsTable;
+  alerts: AlertsTable;
+  alert_evaluations: AlertEvaluationsTable;
+  approvals: ApprovalsTable;
+  cases: CasesTable;
+  case_alerts: CaseAlertsTable;
+  case_events: CaseEventsTable;
+  evidence_items: EvidenceItemsTable;
+  backtest_runs: BacktestRunsTable;
+  backtest_hits: BacktestHitsTable;
+  coverage_runs: CoverageRunsTable;
+  audit_log: AuditLogTable;
+}
+
+export type Db = Kysely<Database>;
+export type DbTransaction = Transaction<Database>;
+export type Executor = Db | DbTransaction;
+
+export function createDb(connectionString: string): Db {
+  return new Kysely<Database>({
+    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max: 24 }) }),
+  });
+}
+
+/** True when a database error is a unique-constraint violation. */
+export function isUniqueViolation(err: unknown): boolean {
+  return (err as { code?: string } | null)?.code === '23505';
+}

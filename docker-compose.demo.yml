@@ -1,0 +1,104 @@
+name: cleartrail-demo
+
+x-runtime: &runtime
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+    target: api
+  image: cleartrail-demo-api
+  init: true
+
+x-application-environment: &application-environment
+  NODE_ENV: production
+  DATABASE_USER: cleartrail_app
+  DATABASE_PASSWORD: ${CLEARTRAIL_APP_DB_PASSWORD:?Set CLEARTRAIL_APP_DB_PASSWORD}
+  JWT_SECRET: ${CLEARTRAIL_JWT_SECRET:?Set CLEARTRAIL_JWT_SECRET}
+  APP_ORIGIN: https://localhost:${CLEARTRAIL_HTTPS_PORT:-5493}
+  COOKIE_SECURE: 'true'
+  TRUST_PROXY: 'true'
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cleartrail_owner
+      POSTGRES_DB: cleartrail_demo
+      POSTGRES_PASSWORD: ${CLEARTRAIL_OWNER_DB_PASSWORD:?Set CLEARTRAIL_OWNER_DB_PASSWORD}
+    volumes:
+      - demo-pgdata:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *runtime
+    command: ['/opt/cleartrail/docker/demo/bootstrap.sh']
+    environment:
+      DATABASE_USER: cleartrail_owner
+      DATABASE_PASSWORD: ${CLEARTRAIL_OWNER_DB_PASSWORD:?Set CLEARTRAIL_OWNER_DB_PASSWORD}
+      APP_DATABASE_PASSWORD: ${CLEARTRAIL_APP_DB_PASSWORD:?Set CLEARTRAIL_APP_DB_PASSWORD}
+      DEMO_PASSWORD: ${CLEARTRAIL_DEMO_PASSWORD:?Set CLEARTRAIL_DEMO_PASSWORD}
+      JWT_SECRET: ${CLEARTRAIL_JWT_SECRET:?Set CLEARTRAIL_JWT_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data]
+
+  api:
+    <<: *runtime
+    environment: *application-environment
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [web, data]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:3290/api/v1/system/health").then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1));',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  worker:
+    <<: *runtime
+    command: ['npm', 'run', 'worker:run', '-w', '@cleartrail/api']
+    environment: *application-environment
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [data]
+
+  proxy:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: proxy
+    image: cleartrail-demo-proxy
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${CLEARTRAIL_HTTPS_PORT:-5493}:443'
+    volumes:
+      - demo-tls:/data
+    networks: [web]
+
+networks:
+  data:
+    internal: true
+  web:
+
+volumes:
+  demo-pgdata:
+  demo-tls:

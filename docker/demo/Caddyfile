@@ -1,0 +1,25 @@
+{
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+https://localhost {
+	tls internal
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:3290
+	}
+
+	handle {
+		header {
+			Content-Security-Policy "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+			Permissions-Policy "camera=(), geolocation=(), microphone=()"
+			Referrer-Policy "no-referrer"
+			X-Content-Type-Options "nosniff"
+		}
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
