@@ -22,7 +22,9 @@ function print(checks: PipelineCheck[]) {
 }
 
 function explain(err: unknown) {
-  console.error(err instanceof Error ? err.message : 'The pipeline failed.');
+  // A refused database connection has a code but an empty message.
+  const { message, code } = (err ?? {}) as { message?: string; code?: string };
+  console.error(message || code || 'The pipeline failed.');
   if (err instanceof DataQualityError) print(err.checks);
   console.error('Nothing from this run was saved.');
 }
