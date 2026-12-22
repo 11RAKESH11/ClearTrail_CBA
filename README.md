@@ -41,19 +41,23 @@ npm run dev              # starts PostgreSQL, applies migrations, runs API, work
 | `npm test`              | All tests; API tests need the database running (`npm run db:up`) |
 | `npm run test:coverage` | Runs core and API suites with branch coverage                    |
 | `npm run db:migrate`    | Apply pending migrations                                         |
+| `npm run db:demo`       | Replace the demo database with fresh story data (see below)      |
 | `npm run format`        | Format all files                                                 |
 
 ## Demonstration walkthrough
 
+`npm run db:demo` builds 27 fictional customers with a year of history and three months of everyday banking, plus open and closed alerts, cases and approvals. Dates are relative to the day it runs, so run it shortly before a demonstration. Stop `npm run dev` first and allow about two minutes. The new database is checked before it takes over, and the old one is kept as `<name>_previous` until the next run.
+
 All seeded users use `DEMO_PASSWORD` from your development environment. Use separate browser profiles to keep simultaneous sign-ins independent.
 
-| Email                      | Workflow                                                 |
-| -------------------------- | -------------------------------------------------------- |
-| asha@demobank.test         | Accounts, payees, confirmed transfers and CSV statements |
-| teller@demobank.test       | Customer lookup, account opening and cash postings       |
-| investigator@demobank.test | Alert evidence, cases and restriction proposals          |
-| supervisor@demobank.test   | Approvals, rule activation and audit verification        |
-| admin@demobank.test        | Staff access, drafts, backtests and system health        |
+| Email                       | Workflow                                                 |
+| --------------------------- | -------------------------------------------------------- |
+| asha@demobank.test          | Accounts, payees, confirmed transfers and CSV statements |
+| teller@demobank.test        | Customer lookup, account opening and cash postings       |
+| investigator@demobank.test  | Alert evidence, cases and restriction proposals          |
+| investigator2@demobank.test | Second investigator in the demo data                     |
+| supervisor@demobank.test    | Approvals, rule activation and audit verification        |
+| admin@demobank.test         | Staff access, drafts, backtests and system health        |
 
 1. As the teller, look up Asha Rao and deposit fictional money. As Asha, open a second account and transfer part of the balance. Download a statement from History and statements.
 2. Post a cash deposit above ₹10,00,000 to produce an R01 alert. As the investigator, claim the alert, inspect the rule evidence and create a case. Attach evidence and propose closure.

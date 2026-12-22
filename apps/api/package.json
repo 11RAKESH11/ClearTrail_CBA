@@ -10,6 +10,7 @@
     "worker:run": "tsx src/worker.ts",
     "db:migrate": "tsx src/db/migrate-cli.ts",
     "db:seed": "tsx src/db/seed-cli.ts",
+    "db:demo": "tsx src/demo/demo-cli.ts",
     "data:generate": "tsx src/simulation/generate-cli.ts",
     "data:scorecard": "tsx src/simulation/scorecard-cli.ts",
     "test": "vitest run",
