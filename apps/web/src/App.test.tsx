@@ -17,6 +17,41 @@ const signedOut = () =>
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe('landing page', () => {
+  it('shows a signed-out visitor the landing page with a way to sign in', async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/');
+    expect(
+      await screen.findByRole('heading', { name: 'Follow the money. Find the risk.' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Circular flow')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getAllByRole('link', { name: 'Sign in' })[0]!);
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('takes a signed-in user straight to the overview', async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': () => jsonResponse(200, session(asha)) });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/');
+    expect(await screen.findByRole('heading', { name: 'Welcome, Asha' })).toBeInTheDocument();
+    expect(screen.queryByText('Follow the money. Find the risk.')).not.toBeInTheDocument();
+  });
+
+  it('goes to the sign-in page after signing out from the overview', async () => {
+    const { fetchMock } = mockApi({
+      'POST /auth/refresh': () => jsonResponse(200, session(asha)),
+      'POST /auth/logout': () => jsonResponse(204),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Asha Rao/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /sign out/i }));
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+});
+
 describe('sign-in flow', () => {
   it('sends a signed-out visitor to sign in', async () => {
     const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });

@@ -28,6 +28,9 @@ const CasesPage = lazy(async () => ({ default: (await import('./pages/CasesPage'
 const DashboardPage = lazy(async () => ({
   default: (await import('./pages/DashboardPage')).DashboardPage,
 }));
+const LandingPage = lazy(async () => ({
+  default: (await import('./pages/LandingPage')).LandingPage,
+}));
 const NetworkPage = lazy(async () => ({
   default: (await import('./pages/NetworkPage')).NetworkPage,
 }));
@@ -85,6 +88,20 @@ function PublicOnly({ children }: { children: ReactNode }) {
   return children;
 }
 
+/** The home address is the landing page for visitors and the overview for signed-in users. */
+function HomeOrAuth({ children }: { children: ReactNode }) {
+  const { state } = useAuth();
+  const location = useLocation();
+  if (state.status === 'signedOut' && location.pathname === '/') {
+    return (
+      <Suspense fallback={<FullPageSpinner />}>
+        <LandingPage />
+      </Suspense>
+    );
+  }
+  return <RequireAuth>{children}</RequireAuth>;
+}
+
 /** Resolves a path against the signed-in role's navigation. Other roles' pages are not found. */
 function RolePage() {
   const user = useUser();
@@ -127,9 +144,9 @@ export function App() {
       />
       <Route
         element={
-          <RequireAuth>
+          <HomeOrAuth>
             <AppShell />
-          </RequireAuth>
+          </HomeOrAuth>
         }
       >
         <Route path="*" element={<RolePage />} />

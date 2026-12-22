@@ -35,6 +35,7 @@ import {
 } from '../api/alerts';
 import { api, ApiError } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
+import { AlertSummary } from './AlertSummary';
 import { RestrictionRequestForm } from './RestrictionRequestForm';
 import { Reference } from './Page';
 import { UiIcon } from './UiIcon';
@@ -636,6 +637,7 @@ export function AlertDetailPanel({
           <Stack spacing={1.25}>
             <Typography variant="h2">Why this was flagged</Typography>
             {detail.evaluations.length === 0 && <Typography>No evaluations attached.</Typography>}
+            <AlertSummary detail={detail} />
             {detail.evaluations.map((evaluation) => (
               <EvaluationEvidence
                 key={evaluation.id}
