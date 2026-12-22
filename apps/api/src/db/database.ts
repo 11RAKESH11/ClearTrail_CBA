@@ -338,6 +338,68 @@ export interface CoverageRunsTable {
   created_at: Generated<Date>;
 }
 
+export interface PipelineCheck {
+  name: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface PipelineRunsTable {
+  id: Generated<string>;
+  feature_version: string;
+  mode: 'INCREMENTAL' | 'FULL';
+  status: Generated<'RUNNING' | 'SUCCEEDED' | 'FAILED'>;
+  customers_read: Generated<number>;
+  postings_read: Generated<number>;
+  rows_written: Generated<number>;
+  rows_scored: Generated<number>;
+  checks: ColumnType<PipelineCheck[], string | undefined, string>;
+  error: Nullable<string>;
+  started_at: Generated<Date>;
+  finished_at: Nullable<Date>;
+}
+
+export interface CustomerDailyFeaturesTable {
+  customer_id: string;
+  /** Written as YYYY-MM-DD. Cast to text when reading, so no time zone is applied. */
+  day: ColumnType<Date, string, string>;
+  feature_version: string;
+  run_id: string;
+  through_seq: number;
+  postings: number;
+  money_in_paise: number;
+  money_out_paise: number;
+  cash_in_paise: number;
+  largest_paise: number;
+  senders: number;
+  receivers: number;
+  new_counterparties: number;
+  night_postings: number;
+  busiest_ten_minutes: number;
+  idle_days: number;
+  share_spent: number;
+  pass_through_3d: number;
+  counterparties_3d: number;
+  money_in_7d_paise: number;
+  money_out_7d_paise: number;
+  cash_deposits_7d: number;
+  in_30d_to_declared: number | null;
+  in_to_usual: number | null;
+  out_to_usual: number | null;
+}
+
+export interface AnomalyScoresTable {
+  customer_id: string;
+  day: ColumnType<Date, string, never>;
+  feature_version: string;
+  model_version: string;
+  run_id: string;
+  score: number;
+  percentile: number;
+  contributions: Json<unknown[]>;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -363,6 +425,9 @@ export interface Database {
   backtest_runs: BacktestRunsTable;
   backtest_hits: BacktestHitsTable;
   coverage_runs: CoverageRunsTable;
+  pipeline_runs: PipelineRunsTable;
+  customer_daily_features: CustomerDailyFeaturesTable;
+  anomaly_scores: AnomalyScoresTable;
   audit_log: AuditLogTable;
 }
 

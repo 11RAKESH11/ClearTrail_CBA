@@ -8,6 +8,7 @@ import type { TokenService } from '../auth/tokens';
 import type { Db, DbTransaction } from '../db/database';
 import { AppError } from '../http/errors';
 import { parse, requestIdOf, uuidParam } from '../http/validate';
+import { alertScore } from '../ml/alert-score';
 import { alertDispositions } from './approvals';
 import { reassignEscalatedCase } from './cases';
 
@@ -28,6 +29,7 @@ const filterSchema = z.strictObject({
   customer: z.uuid().optional(),
   from: dateFilter.optional(),
   to: dateFilter.optional(),
+  sort: z.enum(['priority', 'unusual']).default('priority'),
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
@@ -118,6 +120,10 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
     const [items, { total }] = await Promise.all([
       base
         .select(alertFields)
+        .select(alertScore<number>('percentile').as('unusualPercentile'))
+        .$if(filters.sort === 'unusual', (query) =>
+          query.orderBy(alertScore('score'), (order) => order.desc().nullsLast()),
+        )
         .orderBy(
           sql`case alerts.level when 'CRITICAL' then 4 when 'HIGH' then 3 when 'MEDIUM' then 2 else 1 end`,
           'desc',
@@ -155,6 +161,7 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
       .execute(async (trx) => {
         const alert = await alertQuery(trx)
           .select(alertFields)
+          .select(alertScore('detail').as('unusual'))
           .where('alerts.id', '=', id)
           .executeTakeFirst();
         if (!alert) throw new AppError(404, 'NOT_FOUND', 'Alert not found.');

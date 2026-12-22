@@ -8,3 +8,4 @@ backups/
 .vite/
 ~$*
 .claude/
+ml-data/

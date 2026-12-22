@@ -1,0 +1,221 @@
+{
+  "synthetic": true,
+  "featureVersion": "daily-1",
+  "sklearnVersion": "1.9.0",
+  "trainingSeeds": [
+    "stage3-train-1",
+    "stage3-train-2",
+    "stage3-train-3",
+    "stage3-train-4"
+  ],
+  "testSeeds": [
+    "stage3-test-1",
+    "stage3-test-2",
+    "stage3-test-3",
+    "stage3-test-4",
+    "stage3-test-5",
+    "stage3-test-6"
+  ],
+  "candidate": "gradientBoosting",
+  "passed": false,
+  "passMark": {
+    "beatsZScoreAt20": true,
+    "beatsZScoreOnUnseenPatterns": false
+  },
+  "settings": {
+    "zScore": {
+      "log": false,
+      "form": "overall"
+    },
+    "isolationForest": {
+      "log": true,
+      "max_samples": 2048,
+      "max_features": 0.5
+    },
+    "gradientBoosting": {
+      "learning_rate": 0.1,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 20,
+      "l2_regularization": 10.0
+    }
+  },
+  "averages": {
+    "rules": {
+      "precisionAt20": 0.3585,
+      "recallAt20": 0.531,
+      "dayPrAuc": 0.3132,
+      "lookAlikesInTop20": 5.9936,
+      "missedByRulesFound": 0.0,
+      "flaggedOnlyPrecisionAt20": 0.3585
+    },
+    "zScore": {
+      "precisionAt20": 0.4333,
+      "recallAt20": 0.635,
+      "dayPrAuc": 0.3666,
+      "lookAlikesInTop20": 9.6667,
+      "missedByRulesFound": 0.5,
+      "flaggedOnlyPrecisionAt20": 0.4417
+    },
+    "isolationForest": {
+      "precisionAt20": 0.5083,
+      "recallAt20": 0.7172,
+      "dayPrAuc": 0.5246,
+      "lookAlikesInTop20": 7.6667,
+      "missedByRulesFound": 0.5,
+      "flaggedOnlyPrecisionAt20": 0.5083
+    },
+    "gradientBoosting": {
+      "precisionAt20": 0.575,
+      "recallAt20": 0.8166,
+      "dayPrAuc": 0.6793,
+      "lookAlikesInTop20": 6.6667,
+      "missedByRulesFound": 0.8333,
+      "flaggedOnlyPrecisionAt20": 0.5417
+    }
+  },
+  "gainInterval95": {
+    "isolationForest minus zScore": [
+      0.0167,
+      0.1333
+    ],
+    "isolationForest minus rules": [
+      0.0838,
+      0.2194
+    ],
+    "gradientBoosting minus zScore": [
+      0.05,
+      0.2
+    ],
+    "gradientBoosting minus rules": [
+      0.1326,
+      0.2823
+    ]
+  },
+  "unseenPatternRecallAt20": {
+    "average": {
+      "zScore": 0.7903,
+      "isolationForest": 0.8525,
+      "gradientBoosting": 0.63
+    },
+    "cases": {
+      "High value": 9,
+      "Burst": 7,
+      "Structuring": 9,
+      "Pass-through": 10,
+      "Dormant reactivation": 6,
+      "Spending spike": 10,
+      "Profile mismatch": 7,
+      "Fan-in": 7,
+      "Fan-out": 9,
+      "Circular flow": 11
+    },
+    "zScore": {
+      "High value": 1.0,
+      "Burst": 1.0,
+      "Structuring": 1.0,
+      "Pass-through": 0.7,
+      "Dormant reactivation": 0.6667,
+      "Spending spike": 0.9,
+      "Profile mismatch": 0.1429,
+      "Fan-in": 0.8571,
+      "Fan-out": 1.0,
+      "Circular flow": 0.6364
+    },
+    "isolationForest": {
+      "High value": 0.8889,
+      "Burst": 1.0,
+      "Structuring": 1.0,
+      "Pass-through": 1.0,
+      "Dormant reactivation": 1.0,
+      "Spending spike": 1.0,
+      "Profile mismatch": 0.1429,
+      "Fan-in": 0.8571,
+      "Fan-out": 1.0,
+      "Circular flow": 0.6364
+    },
+    "gradientBoosting": {
+      "High value": 1.0,
+      "Burst": 0.7143,
+      "Structuring": 0.7778,
+      "Pass-through": 0.8,
+      "Dormant reactivation": 0.0,
+      "Spending spike": 0.8,
+      "Profile mismatch": 0.4286,
+      "Fan-in": 0.1429,
+      "Fan-out": 1.0,
+      "Circular flow": 0.6364
+    }
+  },
+  "banks": [
+    {
+      "customersRanked": 538,
+      "suspicious": 19,
+      "flaggedByRules": 90,
+      "suspiciousFlaggedByRules": 16
+    },
+    {
+      "customersRanked": 536,
+      "suspicious": 13,
+      "flaggedByRules": 89,
+      "suspiciousFlaggedByRules": 11
+    },
+    {
+      "customersRanked": 546,
+      "suspicious": 9,
+      "flaggedByRules": 84,
+      "suspiciousFlaggedByRules": 8
+    },
+    {
+      "customersRanked": 541,
+      "suspicious": 19,
+      "flaggedByRules": 89,
+      "suspiciousFlaggedByRules": 15
+    },
+    {
+      "customersRanked": 538,
+      "suspicious": 9,
+      "flaggedByRules": 59,
+      "suspiciousFlaggedByRules": 7
+    },
+    {
+      "customersRanked": 543,
+      "suspicious": 16,
+      "flaggedByRules": 92,
+      "suspiciousFlaggedByRules": 16
+    }
+  ],
+  "precisionAt20ByBank": {
+    "rules": [
+      0.3606,
+      0.2773,
+      0.3132,
+      0.3,
+      0.25,
+      0.65
+    ],
+    "zScore": [
+      0.6,
+      0.3,
+      0.3,
+      0.45,
+      0.4,
+      0.55
+    ],
+    "isolationForest": [
+      0.7,
+      0.4,
+      0.35,
+      0.6,
+      0.3,
+      0.7
+    ],
+    "gradientBoosting": [
+      0.75,
+      0.4,
+      0.35,
+      0.8,
+      0.45,
+      0.7
+    ]
+  }
+}

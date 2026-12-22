@@ -12,6 +12,8 @@ import * as m0010 from './0010_cases';
 import * as m0011 from './0011_rule_lab';
 import * as m0012 from './0012_pending_indexes';
 import * as m0013 from './0013_read_indexes';
+import * as m0014 from './0014_ml_pipeline';
+import * as m0015 from './0015_anomaly_scores';
 
 /** Ordered list of migrations. Names sort in execution order; never rename or edit an applied one. */
 export const migrations: Record<string, Migration> = {
@@ -28,4 +30,6 @@ export const migrations: Record<string, Migration> = {
   '0011_rule_lab': m0011,
   '0012_pending_indexes': m0012,
   '0013_read_indexes': m0013,
+  '0014_ml_pipeline': m0014,
+  '0015_anomaly_scores': m0015,
 };

@@ -39,6 +39,7 @@ import { AlertSummary } from './AlertSummary';
 import { RestrictionRequestForm } from './RestrictionRequestForm';
 import { Reference } from './Page';
 import { UiIcon } from './UiIcon';
+import { UnusualScore } from './UnusualScore';
 
 function transactionLabel(type: string) {
   return type.charAt(0) + type.slice(1).toLowerCase();
@@ -727,6 +728,7 @@ export function AlertDetailPanel({
               {detail.evaluations.length > 0 && <ReplayAlert alertId={alert.id} />}
             </Stack>
           </Paper>
+          <UnusualScore unusual={alert.unusual} />
           {canClose && (
             <Paper sx={{ p: 2.5 }}>
               <Stack component="form" onSubmit={submitDisposition} spacing={2}>

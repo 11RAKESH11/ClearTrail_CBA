@@ -23,6 +23,7 @@ const paths = {
   audit: 'M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6',
   rules: 'M4 6h6m4 0h6M4 12h10m4 0h2M4 18h3m4 0h9m-10-14v4m4 2v4m-7 2v4',
   ruleLab: 'M9 3h6m-5 0v7l-6 8a1.8 1.8 0 0 0 1.5 3h13a1.8 1.8 0 0 0 1.5-3l-6-8V3M7 15h10',
+  modelResults: 'M4 4v16h16M8 15l3.5-4 3 2.5L20 7',
   system: 'M3 12h4l2.6-6 4.4 12 2.7-6H21',
   staffUsers: 'M12 3 5 6v5c0 4.8 2.8 8 7 10 4.2-2 7-5.2 7-10V6zm-3 9 2 2 4-4',
   chevronDown: 'm6 9 6 6 6-6',

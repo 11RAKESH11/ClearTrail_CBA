@@ -225,6 +225,29 @@ it('shows owned cases alongside assigned alerts in My work', async () => {
   expect(screen.getByRole('heading', { name: 'Assigned alerts' })).toBeInTheDocument();
 });
 
+it('sorts the alert queue by ML score and opens the model results', async () => {
+  const { fetchMock, calls } = mockApi({
+    'POST /auth/refresh': () => jsonResponse(200, session({ ...asha, role: 'INVESTIGATOR' })),
+    'GET /alerts': () => jsonResponse(200, { items: [], total: 0 }),
+    'GET /alerts/assignees': () => jsonResponse(200, { items: [] }),
+  });
+  const urls: string[] = [];
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+    urls.push(String(input));
+    return fetchMock(input, init);
+  });
+  renderApp(<App />, '/alerts');
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('combobox', { name: 'Sort by' }));
+  await user.click(await screen.findByRole('option', { name: 'ML score' }));
+  expect(await screen.findByText(/The ML score is advice only/)).toBeInTheDocument();
+  await waitFor(() => expect(urls.some((url) => url.includes('sort=unusual'))).toBe(true));
+  expect(calls.some((call) => call.key.startsWith('POST /alerts'))).toBe(false);
+  await user.click(screen.getByRole('link', { name: 'Model results' }));
+  expect(await screen.findByRole('table', { name: /Second test/ })).toHaveTextContent('64%');
+  expect(screen.getByText('Did not pass')).toBeInTheDocument();
+});
+
 describe('session restore', () => {
   it('sends only one refresh request even when asked twice at once', async () => {
     const { fetchMock, calls } = mockApi({

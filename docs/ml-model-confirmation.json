@@ -1,0 +1,265 @@
+{
+  "synthetic": true,
+  "featureVersion": "daily-1",
+  "sklearnVersion": "1.9.0",
+  "trainingSeeds": [
+    "stage3-train-1",
+    "stage3-train-2",
+    "stage3-train-3",
+    "stage3-train-4"
+  ],
+  "testSeeds": [
+    "stage3-confirm-1",
+    "stage3-confirm-2",
+    "stage3-confirm-3",
+    "stage3-confirm-4",
+    "stage3-confirm-5",
+    "stage3-confirm-6",
+    "stage3-confirm-7",
+    "stage3-confirm-8",
+    "stage3-confirm-9",
+    "stage3-confirm-10"
+  ],
+  "candidate": "isolationForest",
+  "passed": true,
+  "passMark": {
+    "beatsZScoreAt20": true,
+    "beatsZScoreOnUnseenPatterns": true
+  },
+  "settings": {
+    "zScore": {
+      "log": false,
+      "form": "overall"
+    },
+    "isolationForest": {
+      "log": true,
+      "max_samples": 2048,
+      "max_features": 0.5
+    },
+    "gradientBoosting": {
+      "learning_rate": 0.1,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 20,
+      "l2_regularization": 10.0
+    }
+  },
+  "averages": {
+    "rules": {
+      "precisionAt20": 0.4934,
+      "recallAt20": 0.4779,
+      "dayPrAuc": 0.285,
+      "lookAlikesInTop20": 6.2494,
+      "missedByRulesFound": 0.0,
+      "flaggedOnlyPrecisionAt20": 0.4934
+    },
+    "zScore": {
+      "precisionAt20": 0.56,
+      "recallAt20": 0.5402,
+      "dayPrAuc": 0.4213,
+      "lookAlikesInTop20": 7.5,
+      "missedByRulesFound": 0.3,
+      "flaggedOnlyPrecisionAt20": 0.56
+    },
+    "isolationForest": {
+      "precisionAt20": 0.64,
+      "recallAt20": 0.6281,
+      "dayPrAuc": 0.5315,
+      "lookAlikesInTop20": 6.1,
+      "missedByRulesFound": 1.0,
+      "flaggedOnlyPrecisionAt20": 0.61
+    },
+    "gradientBoosting": {
+      "precisionAt20": 0.725,
+      "recallAt20": 0.7079,
+      "dayPrAuc": 0.6835,
+      "lookAlikesInTop20": 4.7,
+      "missedByRulesFound": 1.1,
+      "flaggedOnlyPrecisionAt20": 0.695
+    }
+  },
+  "gainInterval95": {
+    "isolationForest minus zScore": [
+      0.025,
+      0.145
+    ],
+    "isolationForest minus rules": [
+      0.0795,
+      0.2197
+    ],
+    "gradientBoosting minus zScore": [
+      0.09,
+      0.21
+    ],
+    "gradientBoosting minus rules": [
+      0.1401,
+      0.2884
+    ]
+  },
+  "unseenPatternRecallAt20": {
+    "average": {
+      "zScore": 0.7037,
+      "isolationForest": 0.8088,
+      "gradientBoosting": 0.6245
+    },
+    "cases": {
+      "High value": 26,
+      "Burst": 23,
+      "Structuring": 23,
+      "Pass-through": 16,
+      "Dormant reactivation": 21,
+      "Spending spike": 13,
+      "Profile mismatch": 21,
+      "Fan-in": 27,
+      "Fan-out": 17,
+      "Circular flow": 22
+    },
+    "zScore": {
+      "High value": 1.0,
+      "Burst": 1.0,
+      "Structuring": 1.0,
+      "Pass-through": 0.6875,
+      "Dormant reactivation": 0.6667,
+      "Spending spike": 0.8462,
+      "Profile mismatch": 0.0,
+      "Fan-in": 0.5185,
+      "Fan-out": 1.0,
+      "Circular flow": 0.3182
+    },
+    "isolationForest": {
+      "High value": 0.8077,
+      "Burst": 1.0,
+      "Structuring": 0.9565,
+      "Pass-through": 1.0,
+      "Dormant reactivation": 0.9524,
+      "Spending spike": 1.0,
+      "Profile mismatch": 0.2381,
+      "Fan-in": 0.5556,
+      "Fan-out": 0.9412,
+      "Circular flow": 0.6364
+    },
+    "gradientBoosting": {
+      "High value": 1.0,
+      "Burst": 0.7826,
+      "Structuring": 0.913,
+      "Pass-through": 1.0,
+      "Dormant reactivation": 0.0,
+      "Spending spike": 0.8462,
+      "Profile mismatch": 0.2381,
+      "Fan-in": 0.037,
+      "Fan-out": 0.8824,
+      "Circular flow": 0.5455
+    }
+  },
+  "banks": [
+    {
+      "customersRanked": 535,
+      "suspicious": 16,
+      "flaggedByRules": 76,
+      "suspiciousFlaggedByRules": 12
+    },
+    {
+      "customersRanked": 529,
+      "suspicious": 15,
+      "flaggedByRules": 71,
+      "suspiciousFlaggedByRules": 11
+    },
+    {
+      "customersRanked": 537,
+      "suspicious": 19,
+      "flaggedByRules": 82,
+      "suspiciousFlaggedByRules": 16
+    },
+    {
+      "customersRanked": 547,
+      "suspicious": 34,
+      "flaggedByRules": 99,
+      "suspiciousFlaggedByRules": 31
+    },
+    {
+      "customersRanked": 541,
+      "suspicious": 22,
+      "flaggedByRules": 78,
+      "suspiciousFlaggedByRules": 19
+    },
+    {
+      "customersRanked": 543,
+      "suspicious": 20,
+      "flaggedByRules": 95,
+      "suspiciousFlaggedByRules": 15
+    },
+    {
+      "customersRanked": 539,
+      "suspicious": 16,
+      "flaggedByRules": 79,
+      "suspiciousFlaggedByRules": 14
+    },
+    {
+      "customersRanked": 545,
+      "suspicious": 24,
+      "flaggedByRules": 79,
+      "suspiciousFlaggedByRules": 20
+    },
+    {
+      "customersRanked": 543,
+      "suspicious": 21,
+      "flaggedByRules": 85,
+      "suspiciousFlaggedByRules": 19
+    },
+    {
+      "customersRanked": 551,
+      "suspicious": 22,
+      "flaggedByRules": 90,
+      "suspiciousFlaggedByRules": 17
+    }
+  ],
+  "precisionAt20ByBank": {
+    "rules": [
+      0.45,
+      0.3611,
+      0.45,
+      0.75,
+      0.5,
+      0.35,
+      0.45,
+      0.5595,
+      0.4636,
+      0.6
+    ],
+    "zScore": [
+      0.5,
+      0.35,
+      0.55,
+      0.8,
+      0.6,
+      0.5,
+      0.45,
+      0.7,
+      0.55,
+      0.6
+    ],
+    "isolationForest": [
+      0.6,
+      0.5,
+      0.7,
+      0.75,
+      0.75,
+      0.65,
+      0.45,
+      0.75,
+      0.7,
+      0.55
+    ],
+    "gradientBoosting": [
+      0.6,
+      0.6,
+      0.8,
+      0.95,
+      0.75,
+      0.65,
+      0.55,
+      0.85,
+      0.85,
+      0.65
+    ]
+  }
+}

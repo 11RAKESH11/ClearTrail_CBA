@@ -10,7 +10,8 @@ grant select on
   users, sessions, customers, accounts, beneficiaries, transactions, ledger_entries,
   idempotency_keys, outbox_tasks, audit_log, aml_rules, aml_rule_versions,
   customer_risk_history, evaluations, evaluation_results, alerts, alert_evaluations,
-  approvals, cases, case_alerts, case_events, evidence_items, backtest_runs, backtest_hits, coverage_runs
+  approvals, cases, case_alerts, case_events, evidence_items, backtest_runs, backtest_hits, coverage_runs,
+  anomaly_scores
 to cleartrail_app;
 
 grant insert on

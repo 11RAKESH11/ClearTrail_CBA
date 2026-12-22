@@ -19,7 +19,8 @@ export type PageKey =
   | 'network'
   | 'system'
   | 'rules'
-  | 'ruleLab';
+  | 'ruleLab'
+  | 'modelResults';
 
 export interface NavItem {
   path: string;
@@ -52,6 +53,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { path: '/customers', label: 'Customers', page: 'customers' },
     { path: '/network', label: 'Network', page: 'network' },
     { path: '/dashboard', label: 'Dashboard', page: 'dashboard' },
+    { path: '/model-results', label: 'Model results', page: 'modelResults' },
   ],
   SUPERVISOR: [
     overview,
@@ -62,6 +64,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { path: '/customers', label: 'Customers', page: 'customers' },
     { path: '/rules', label: 'Rules', page: 'rules' },
     { path: '/rule-lab', label: 'Rule lab', page: 'ruleLab' },
+    { path: '/model-results', label: 'Model results', page: 'modelResults' },
     { path: '/dashboard', label: 'Dashboard', page: 'dashboard' },
     { path: '/audit', label: 'Audit', page: 'audit' },
   ],
@@ -69,6 +72,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     overview,
     { path: '/rules', label: 'Rules', page: 'rules' },
     { path: '/rule-lab', label: 'Rule lab', page: 'ruleLab' },
+    { path: '/model-results', label: 'Model results', page: 'modelResults' },
     { path: '/dashboard', label: 'Rule productivity', page: 'dashboard' },
     { path: '/admin/users', label: 'Staff users', page: 'staffUsers' },
     { path: '/system', label: 'System health', page: 'system' },

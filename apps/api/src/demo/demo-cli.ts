@@ -5,6 +5,7 @@ import { hashPassword } from '../auth/passwords';
 import { loadConfig } from '../config';
 import { createDb, type Db } from '../db/database';
 import { migrateToLatest } from '../db/migrate';
+import { runPipeline } from '../ml/pipeline';
 import { createLogger } from '../logger';
 import { seedDefaultRules } from '../monitoring/rules';
 import { createBank } from './bank';
@@ -67,6 +68,7 @@ async function build(db: Db) {
   } finally {
     await clock.stop();
   }
+  await runPipeline(db);
 }
 
 /** Keeps the latest imported detection scorecard available in Rule lab. */

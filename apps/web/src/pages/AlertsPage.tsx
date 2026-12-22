@@ -35,6 +35,7 @@ import { api, ApiError } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
 import { AlertDetailPanel, AlertLevel, AlertStatusChip } from '../components/AlertDetailPanel';
 import { StatusChip, StatusTabs } from '../components/Page';
+import { unusualLabel } from '../components/UnusualScore';
 
 const FILTER_KEYS = [
   'status',
@@ -47,6 +48,7 @@ const FILTER_KEYS = [
   'to',
   'disposition',
   'dateField',
+  'sort',
 ] as const;
 type AlertFilter = (typeof FILTER_KEYS)[number];
 const secondaryFilterKeys = ['disposition', 'dateField', 'from', 'to', 'customer'] as const;
@@ -250,7 +252,7 @@ function QueueFilters({
           alignItems: 'center',
           gridTemplateColumns: {
             xs: 'repeat(2, minmax(0, 1fr))',
-            md: `repeat(${ownWork ? 2 : 3}, minmax(0, 190px)) auto 1fr`,
+            md: `repeat(${ownWork ? 3 : 4}, minmax(0, 180px)) auto 1fr`,
           },
         }}
       >
@@ -301,6 +303,16 @@ function QueueFilters({
               )}
           </TextField>
         )}
+        <TextField
+          label="Sort by"
+          select
+          value={filters.get('sort') ?? ''}
+          onChange={(event) => apply('sort', event.target.value)}
+          slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+        >
+          <MenuItem value="">Risk level</MenuItem>
+          <MenuItem value="unusual">ML score</MenuItem>
+        </TextField>
         <Button
           variant="outlined"
           startIcon={<QueueIcon kind="filter" />}
@@ -473,7 +485,9 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
         <Typography color="text.secondary" variant="body2" sx={{ mt: 0.5 }}>
           {ownWork
             ? 'Cases and alerts assigned to you.'
-            : 'Highest severity first, then score and age.'}
+            : filters.get('sort') === 'unusual'
+              ? 'Highest ML score first. The ML score is advice only.'
+              : 'Highest severity first, then score and age.'}
         </Typography>
       </Box>
       {ownWork && <AssignedCases />}
@@ -528,7 +542,8 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
                   <TableRow>
                     <TableCell>Customer</TableCell>
                     <TableCell>Risk</TableCell>
-                    <TableCell sx={compactCell}>Score</TableCell>
+                    <TableCell sx={compactCell}>Rule score</TableCell>
+                    <TableCell sx={{ ...compactCell, whiteSpace: 'nowrap' }}>ML score</TableCell>
                     <TableCell>Status</TableCell>
                     <TableCell sx={compactCell}>Assignee</TableCell>
                     <TableCell sx={compactCell}>Opened (IST)</TableCell>
@@ -576,6 +591,8 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
                           sx={{ display: { xs: 'block', lg: 'none' }, mt: 0.5 }}
                         >
                           Score {alert.score}
+                          {alert.unusualPercentile != null &&
+                            ` · ML ${unusualLabel(alert.unusualPercentile)}`}
                         </Typography>
                       </TableCell>
                       <TableCell sx={compactCell}>
@@ -597,6 +614,11 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
                             />
                           </Box>
                         </Stack>
+                      </TableCell>
+                      <TableCell sx={{ ...compactCell, fontVariantNumeric: 'tabular-nums' }}>
+                        {alert.unusualPercentile == null
+                          ? 'Not yet'
+                          : unusualLabel(alert.unusualPercentile)}
                       </TableCell>
                       <TableCell>
                         <AlertStatusChip status={alert.status} />

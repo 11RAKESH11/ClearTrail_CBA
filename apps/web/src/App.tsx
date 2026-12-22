@@ -31,6 +31,9 @@ const DashboardPage = lazy(async () => ({
 const LandingPage = lazy(async () => ({
   default: (await import('./pages/LandingPage')).LandingPage,
 }));
+const ModelResultsPage = lazy(async () => ({
+  default: (await import('./pages/ModelResultsPage')).ModelResultsPage,
+}));
 const NetworkPage = lazy(async () => ({
   default: (await import('./pages/NetworkPage')).NetworkPage,
 }));
@@ -59,6 +62,7 @@ const PAGES: Record<PageKey, () => ReactNode> = {
   system: () => <SystemPage />,
   rules: () => <RulesPage />,
   ruleLab: () => <RuleLabPage />,
+  modelResults: () => <ModelResultsPage />,
 };
 
 /** Shows pages only to signed-in users, and holds them on the password page when required. */

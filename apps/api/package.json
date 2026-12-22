@@ -12,6 +12,10 @@
     "db:seed": "tsx src/db/seed-cli.ts",
     "db:demo": "tsx src/demo/demo-cli.ts",
     "data:generate": "tsx src/simulation/generate-cli.ts",
+    "ml:data": "tsx src/ml/training-data-cli.ts",
+    "ml:features": "tsx src/ml/training-features-cli.ts",
+    "ml:rules": "tsx src/ml/training-rules-cli.ts",
+    "ml:pipeline": "tsx src/ml/pipeline-cli.ts",
     "data:scorecard": "tsx src/simulation/scorecard-cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

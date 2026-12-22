@@ -44,10 +44,20 @@ export interface AlertItem {
   lastActivityAt: string;
   closedAt: string | null;
   version: number;
+  /** Advisory model score, from 0 to 100. Empty until the day has been scored. */
+  unusualPercentile?: number | null;
+}
+
+export interface UnusualDay {
+  day: string;
+  percentile: number;
+  modelVersion: string;
+  scoredAt: string;
+  reasons: { fact: string; value: number | null; typical: number; effect: number }[];
 }
 
 export interface AlertDetail {
-  alert: AlertItem;
+  alert: AlertItem & { unusual?: UnusualDay | null };
   evaluations: AlertEvaluation[];
   results: AlertRuleResult[];
   timeline: { id: string; type: TransactionType; amountPaise: number; postedAt: string }[];
