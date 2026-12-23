@@ -1,0 +1,26 @@
+{
+  "finder": "ring-finder-1.0",
+  "data": "rings-1.0",
+  "strengths": [
+    {
+      "from": 1,
+      "groups": 76,
+      "rings": 24
+    },
+    {
+      "from": 3,
+      "groups": 32,
+      "rings": 18
+    },
+    {
+      "from": 5,
+      "groups": 77,
+      "rings": 64
+    },
+    {
+      "from": 10,
+      "groups": 86,
+      "rings": 83
+    }
+  ]
+}

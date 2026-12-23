@@ -48,6 +48,17 @@ interface PostingAccounts {
   external?: { bankCode: BankCode; accountNumber: string };
 }
 
+interface Posting extends Omit<PostingAccounts, 'channel' | 'receiptAccountId'> {
+  channel: Selectable<TransactionsTable>['channel'];
+  source: PostingAccounts['source'] & { balance_paise: number };
+  target: PostingAccounts['target'] & { balance_paise: number };
+  amountPaise: number;
+  initiatedBy: string;
+  /** The customers whose own activity this is. The rules check it for each of them. */
+  customerIds: string[];
+  refundOf?: string;
+}
+
 const accountNotFound = () => new AppError(404, 'NOT_FOUND', 'Account not found.');
 const paymentNotCompleted = () =>
   new AppError(422, 'PAYMENT_NOT_COMPLETED', 'The payment could not be completed.');
@@ -187,6 +198,35 @@ async function debitAndCredit(
   if (source.customer_id && source.balance_paise < amountPaise) {
     throw new AppError(422, 'INSUFFICIENT_FUNDS', 'The account does not have enough balance.');
   }
+  const written = await writePosting(trx, {
+    ...posting,
+    source,
+    target,
+    amountPaise,
+    initiatedBy: context.userId,
+    customerIds,
+  });
+  if (!written) throw new AppError(409, 'DUPLICATE', 'This cash reference is already in use.');
+
+  return {
+    type: posting.type,
+    receipt: {
+      transactionId: written.id,
+      status: 'POSTED',
+      amountPaise,
+      postedAt: written.postedAt.toISOString(),
+      balanceAfterPaise:
+        posting.receiptAccountId === source.id ? written.sourceBalance : written.targetBalance,
+    },
+  };
+}
+
+/**
+ * Moves money between two accounts that the caller has locked and checked: one transaction, two
+ * equal ledger entries and both balances. Returns nothing if the cash reference is already in use.
+ */
+export async function writePosting(trx: DbTransaction, posting: Posting) {
+  const { source, target, amountPaise } = posting;
   const sourceBalance = source.balance_paise - amountPaise;
   const targetBalance = target.balance_paise + amountPaise;
   if (!Number.isSafeInteger(sourceBalance) || !Number.isSafeInteger(targetBalance)) {
@@ -199,12 +239,13 @@ async function debitAndCredit(
     with posting as (
       insert into transactions (
         type, channel, amount_paise, source_account_id, target_account_id, initiated_by,
-        purpose_code, reference, beneficiary_name, external_bank_code, external_account_number
+        purpose_code, reference, beneficiary_name, external_bank_code, external_account_number,
+        refund_of
       ) values (
         ${posting.type}, ${posting.channel}, ${amountPaise}, ${source.id}, ${target.id},
-        ${context.userId}, ${posting.purposeCode ?? null}, ${posting.reference ?? null},
+        ${posting.initiatedBy}, ${posting.purposeCode ?? null}, ${posting.reference ?? null},
         ${posting.beneficiaryName ?? null}, ${posting.external?.bankCode ?? null},
-        ${posting.external?.accountNumber ?? null}
+        ${posting.external?.accountNumber ?? null}, ${posting.refundOf ?? null}
       )
       on conflict (reference) do nothing
       returning id, posted_at, amount_paise, source_account_id, target_account_id
@@ -222,7 +263,7 @@ async function debitAndCredit(
       where accounts.id in (posting.source_account_id, posting.target_account_id)
     ), sequences as (
       update customers set transaction_seq = transaction_seq + 1
-      where id = any(${customerIds}::uuid[]) and exists (select 1 from posting)
+      where id = any(${posting.customerIds}::uuid[]) and exists (select 1 from posting)
       returning id, transaction_seq
     ), tasks as (
       insert into outbox_tasks (transaction_id, customer_id, customer_seq)
@@ -231,18 +272,14 @@ async function debitAndCredit(
     select id, posted_at from posting
   `.execute(trx);
   const transaction = rows[0];
-  if (!transaction) throw new AppError(409, 'DUPLICATE', 'This cash reference is already in use.');
-
-  return {
-    type: posting.type,
-    receipt: {
-      transactionId: transaction.id,
-      status: 'POSTED',
-      amountPaise,
-      postedAt: transaction.posted_at.toISOString(),
-      balanceAfterPaise: posting.receiptAccountId === source.id ? sourceBalance : targetBalance,
-    },
-  };
+  return (
+    transaction && {
+      id: transaction.id,
+      postedAt: transaction.posted_at,
+      sourceBalance,
+      targetBalance,
+    }
+  );
 }
 
 async function completePosting(

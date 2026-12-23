@@ -103,6 +103,30 @@ describe('daily facts', () => {
     expect(rows.map((row) => row.moneyIn7dPaise)).toEqual([100, 110, 11]);
   });
 
+  it('adds a refund to what there is to spend, without counting it as activity', () => {
+    const shares = (paise: number, refundedAtMs: number) =>
+      buildDailyFeatures(
+        history(
+          [10 * HOUR, 'IN', 100],
+          [12 * HOUR, 'OUT', 60, 'farhan'],
+          [DAY + 12 * HOUR, 'OUT', 40, 'ravi'],
+        ),
+        { ...profile, refunds: [{ postedAtMs: START + refundedAtMs, paise }] },
+      ).map(({ postings, moneyInPaise, moneyOutPaise, shareSpent }) => {
+        expect([postings, moneyInPaise, moneyOutPaise]).toEqual(
+          moneyInPaise ? [2, 100, 60] : [1, 0, 40],
+        );
+        return shareSpent;
+      });
+    // 40 was left after the first day. A refund of 60 makes that 100.
+    expect(shares(60, 20 * HOUR)).toEqual([0.6, 0.4]);
+    expect(shares(60, DAY + 11 * HOUR)).toEqual([0.6, 0.4]);
+    // Nothing was paid after it on that day, so nobody could have spent it.
+    expect(shares(60, DAY + 13 * HOUR)).toEqual([0.6, 1]);
+    // Money the bank took back was there to spend until then, and is gone the next day.
+    expect(shares(-20, 11 * HOUR)).toEqual([0.6, 2]);
+  });
+
   it('leaves the declared ratio empty when nothing was declared', () => {
     const [row] = buildDailyFeatures(history([0, 'IN', 100]), {
       ...profile,

@@ -15,6 +15,7 @@
     "ml:data": "tsx src/ml/training-data-cli.ts",
     "ml:features": "tsx src/ml/training-features-cli.ts",
     "ml:rules": "tsx src/ml/training-rules-cli.ts",
+    "ml:rings": "tsx src/ml/ring-experiment-cli.ts",
     "ml:pipeline": "tsx src/ml/pipeline-cli.ts",
     "data:scorecard": "tsx src/simulation/scorecard-cli.ts",
     "test": "vitest run",

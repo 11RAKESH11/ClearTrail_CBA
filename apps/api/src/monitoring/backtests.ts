@@ -18,6 +18,8 @@ export async function countBacktestTransactions(
     .select((eb) => eb.fn.countAll<number>().as('total'))
     .where('posted_at', '>=', from)
     .where('posted_at', '<', through)
+    // The bank makes refunds, so no rule checks them.
+    .where('type', '!=', 'REFUND')
     .executeTakeFirstOrThrow();
   return total;
 }

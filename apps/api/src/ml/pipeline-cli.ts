@@ -38,19 +38,20 @@ async function runOnce() {
   console.log(`  Postings read   ${result.postingsRead}`);
   console.log(`  Rows saved      ${result.rowsWritten}`);
   console.log(`  Rows scored     ${result.rowsScored}`);
+  console.log(`  Rings found     ${result.ringsFound}`);
   print(result.checks);
 }
 
 async function watch() {
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => stop.abort());
-  console.log('Watching for new postings to score.');
+  console.log('Watching for new postings to score and check for fraud rings.');
   while (!stop.signal.aborted) {
     let pause = WATCH_MS;
     try {
       if (await hasNewWork(db)) {
-        const { rowsScored } = await runPipeline(db);
-        console.log(`Scored ${rowsScored} customer days.`);
+        const { rowsScored, ringsFound } = await runPipeline(db);
+        console.log(`Scored ${rowsScored} customer days. Possible fraud rings: ${ringsFound}.`);
       }
     } catch (err) {
       // Banking, rules and alerts do not depend on this process, so report it and carry on.

@@ -1,4 +1,4 @@
-import { ROLE_LABELS } from '@cleartrail/core';
+import { hasPermission, ROLE_LABELS } from '@cleartrail/core';
 import {
   AppBar,
   Avatar,
@@ -21,6 +21,7 @@ import {
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth, useUser } from '../auth/AuthProvider';
+import { AlertBell } from '../components/AlertBell';
 import { Brand } from '../components/Brand';
 import { UiIcon } from '../components/UiIcon';
 import { NAVIGATION, navItemFor, type PageKey } from '../navigation';
@@ -254,6 +255,7 @@ export function AppShell() {
               <Brand />
             )}
             <Box sx={{ flexGrow: 1 }} />
+            {hasPermission(user.role, 'monitoring.read') && <AlertBell />}
             <Button
               color="inherit"
               onClick={(event) => setMenuAnchor(event.currentTarget)}

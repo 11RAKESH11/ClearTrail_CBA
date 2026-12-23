@@ -19,15 +19,18 @@ export function RestrictionRequestForm({
   accounts,
   alertId,
   caseId,
+  suggested = '',
   onClose,
 }: {
   accounts: AlertAccount[];
   alertId?: string;
   caseId?: string;
+  /** Chosen when the form opens. It can still be changed. */
+  suggested?: RestrictionState | '';
   onClose(): void;
 }) {
   const [accountId, setAccountId] = useState(accounts.length === 1 ? (accounts[0]?.id ?? '') : '');
-  const [target, setTarget] = useState<RestrictionState | ''>('');
+  const [target, setTarget] = useState(suggested);
   const [reason, setReason] = useState('');
   const account = accounts.find(({ id }) => id === accountId);
 
@@ -62,7 +65,7 @@ export function RestrictionRequestForm({
                 disabled={request.isPending}
                 onChange={(event) => {
                   setAccountId(event.target.value);
-                  setTarget('');
+                  setTarget(suggested);
                 }}
               >
                 {accounts.map((item) => (

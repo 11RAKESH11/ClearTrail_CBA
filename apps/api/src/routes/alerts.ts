@@ -9,6 +9,7 @@ import type { Db, DbTransaction } from '../db/database';
 import { AppError } from '../http/errors';
 import { parse, requestIdOf, uuidParam } from '../http/validate';
 import { alertScore } from '../ml/alert-score';
+import { reportedByCustomer, reportedPayments } from '../monitoring/payment-reports';
 import { alertDispositions } from './approvals';
 import { reassignEscalatedCase } from './cases';
 
@@ -21,10 +22,7 @@ const filterSchema = z.strictObject({
   disposition: z.enum(['FALSE_POSITIVE', 'INCONCLUSIVE', 'CONFIRMED_SIMULATED']).optional(),
   dateField: z.enum(['created', 'closed']).default('created'),
   level: z.enum(severityLevels).optional(),
-  rule: z
-    .string()
-    .regex(/^R0[1-9]$/)
-    .optional(),
+  rule: z.union([z.string().regex(/^R0[1-9]$/), z.literal('REPORTED')]).optional(),
   assignee: z.union([z.uuid(), z.literal('UNASSIGNED')]).optional(),
   customer: z.uuid().optional(),
   from: dateFilter.optional(),
@@ -104,7 +102,9 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
     if (filters.open) base = base.where('alerts.status', '!=', 'CLOSED');
     if (filters.disposition) base = base.where('alerts.disposition', '=', filters.disposition);
     if (filters.level) base = base.where('alerts.level', '=', filters.level);
-    if (filters.rule) {
+    if (filters.rule === 'REPORTED') {
+      base = base.where(reportedByCustomer);
+    } else if (filters.rule) {
       base = base.where(sql<boolean>`${filters.rule} = any(alerts.rule_codes)`);
     }
     if (filters.assignee === 'UNASSIGNED') {
@@ -120,6 +120,7 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
     const [items, { total }] = await Promise.all([
       base
         .select(alertFields)
+        .select(reportedByCustomer.as('reported'))
         .select(alertScore<number>('percentile').as('unusualPercentile'))
         .$if(filters.sort === 'unusual', (query) =>
           query.orderBy(alertScore('score'), (order) => order.desc().nullsLast()),
@@ -161,12 +162,13 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
       .execute(async (trx) => {
         const alert = await alertQuery(trx)
           .select(alertFields)
+          .select(reportedByCustomer.as('reported'))
           .select(alertScore('detail').as('unusual'))
           .where('alerts.id', '=', id)
           .executeTakeFirst();
         if (!alert) throw new AppError(404, 'NOT_FOUND', 'Alert not found.');
         const evaluations = await trx
-          .selectFrom('alert_evaluations')
+          .selectFrom('alert_evidence as alert_evaluations')
           .innerJoin('evaluations', 'evaluations.id', 'alert_evaluations.evaluation_id')
           .innerJoin('transactions', 'transactions.id', 'evaluations.transaction_id')
           .select([
@@ -188,7 +190,7 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
           .orderBy('evaluations.customer_seq', 'desc')
           .execute();
         const results = await trx
-          .selectFrom('alert_evaluations')
+          .selectFrom('alert_evidence as alert_evaluations')
           .innerJoin(
             'evaluation_results',
             'evaluation_results.evaluation_id',
@@ -219,12 +221,12 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
           .orderBy('evaluation_results.code')
           .execute();
         const triggerIds = trx
-          .selectFrom('alert_evaluations')
+          .selectFrom('alert_evidence as alert_evaluations')
           .innerJoin('evaluations', 'evaluations.id', 'alert_evaluations.evaluation_id')
           .select('evaluations.transaction_id')
           .where('alert_evaluations.alert_id', '=', id);
         const contributorIds = trx
-          .selectFrom('alert_evaluations')
+          .selectFrom('alert_evidence as alert_evaluations')
           .innerJoin(
             'evaluation_results',
             'evaluation_results.evaluation_id',
@@ -275,8 +277,10 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
           .select(['cases.id', 'cases.number'])
           .where('case_alerts.alert_id', '=', id)
           .executeTakeFirst();
+        const reports = await reportedPayments(trx, { alertIds: [id] });
         return {
           alert,
+          reports,
           evaluations,
           results,
           timeline: timeline.slice(0, 100),

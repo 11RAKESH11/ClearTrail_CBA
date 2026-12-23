@@ -30,8 +30,10 @@ import { useState, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { accountQueryKey, accountTypeLabel, useAccounts, type Account } from '../api/accounts';
 import { api, ApiError } from '../api/client';
+import { usePayeeNameCheck } from '../api/payeeNames';
 import { useUser } from '../auth/AuthProvider';
 import { PageHeader } from '../components/Page';
+import { nameCheckText, PaymentNameWarning } from '../components/PayeeName';
 import { UiIcon } from '../components/UiIcon';
 
 const purposeLabels: Record<TransferPurpose, string> = {
@@ -45,6 +47,7 @@ interface ReviewedTransfer {
   idempotencyKey: string;
   source: string;
   destination: string;
+  payee: Beneficiary | null;
   body: {
     sourceAccountId: string;
     amountPaise: number;
@@ -187,6 +190,7 @@ export function TransferPage() {
       idempotencyKey: crypto.randomUUID(),
       source: accountLabel(source),
       destination: isOwn ? accountLabel(destination) : beneficiaryLabel(destination),
+      payee: isOwn ? null : destination,
       body: {
         sourceAccountId: source.id,
         amountPaise,
@@ -463,6 +467,8 @@ function TransferReview({
     onSuccess: onPosted,
     retry: false,
   });
+  const { payee } = transfer;
+  const nameCheck = usePayeeNameCheck(payee);
   const error = posting.error instanceof ApiError ? posting.error : null;
   const uncertain = posting.isError && (!error || error.status === 0 || error.status >= 500);
 
@@ -502,6 +508,14 @@ function TransferReview({
             <Typography component="dt">To</Typography>
             <Typography component="dd">{transfer.destination}</Typography>
           </Box>
+          {payee && (
+            <Box>
+              <Typography component="dt">Name check</Typography>
+              <Typography component="dd">
+                {nameCheck.checking ? 'Checking…' : nameCheckText(nameCheck.result, payee.bankCode)}
+              </Typography>
+            </Box>
+          )}
           <Box>
             <Typography component="dt">Amount</Typography>
             <Typography component="dd" sx={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -513,6 +527,7 @@ function TransferReview({
             <Typography component="dd">{purposeLabels[transfer.body.purposeCode]}</Typography>
           </Box>
         </Box>
+        {payee && nameCheck.result === 'NO_MATCH' && <PaymentNameWarning name={payee.name} />}
         {posting.isError && (
           <Alert severity="error">
             {uncertain
@@ -529,8 +544,18 @@ function TransferReview({
           </Alert>
         )}
         <Stack direction={{ xs: 'column', sm: 'row-reverse' }} justifyContent="flex-start" gap={1}>
-          <Button variant="contained" onClick={() => posting.mutate()} disabled={posting.isPending}>
-            {posting.isPending ? 'Submitting…' : uncertain ? 'Retry transfer' : 'Confirm transfer'}
+          <Button
+            variant="contained"
+            onClick={() => posting.mutate()}
+            disabled={posting.isPending || nameCheck.checking}
+          >
+            {posting.isPending
+              ? 'Submitting…'
+              : uncertain
+                ? 'Retry transfer'
+                : nameCheck.result === 'NO_MATCH'
+                  ? 'Pay anyway'
+                  : 'Confirm transfer'}
           </Button>
           <Button onClick={edit} disabled={posting.isPending || uncertain}>
             Edit details

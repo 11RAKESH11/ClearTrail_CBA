@@ -25,8 +25,8 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 /** Midnight in India on 1 January 2026. */
 export const TRAINING_START = Date.UTC(2026, 0, 1) - 5.5 * HOUR;
-const CASH = 'INTERNAL_CASH';
-const EXTERNAL = 'INTERNAL_EXTERNAL';
+export const CASH = 'INTERNAL_CASH';
+export const EXTERNAL = 'INTERNAL_EXTERNAL';
 
 export const PATTERNS = [
   { typology: 'High value', lookAlike: 'Property purchase' },
@@ -110,7 +110,7 @@ export interface TrainingDataConfig {
 /** An amount in rupees, or a function of the balance held when the payment is made. */
 type Amount = number | ((balance: number) => number);
 
-interface PlannedPosting {
+export interface PlannedPosting {
   at: number;
   source: string;
   target: string;
@@ -119,10 +119,27 @@ interface PlannedPosting {
   payroll?: true;
   purpose?: TransferPurpose;
   externalAccount?: string;
-  event?: LabelledEvent;
+  /** Collects the identifiers of the transactions that belong to a labelled event. */
+  event?: { transactionIds: string[] };
 }
 
-export function generateTrainingData({
+export function generateTrainingData(config: TrainingDataConfig) {
+  const { id, customers, planned, scenarios, lookAlikes } = planTrainingBank(config);
+  const transactions = post(planned, id);
+  const involved = new Set(scenarios.flatMap(({ participantIds }) => participantIds));
+  const labels: TrainingLabels = {
+    version: TRAINING_DATA_VERSION,
+    seed: config.seed,
+    transactionCount: transactions.length,
+    normalCustomers: customers.map((customer) => customer.id).filter((key) => !involved.has(key)),
+    scenarios,
+    lookAlikes,
+  };
+  return { customers, transactions, labels };
+}
+
+/** Plans the customers, their ordinary lives and the labelled events, without posting anything. */
+export function planTrainingBank({
   seed,
   customers: customerCount = 600,
   instances = 12,
@@ -192,17 +209,7 @@ export function generateTrainingData({
     lookAlikes.push(Object.assign(event, { typology: lookAlike }));
   }
 
-  const transactions = post(planned, id);
-  const involved = new Set(scenarios.flatMap(({ participantIds }) => participantIds));
-  const labels: TrainingLabels = {
-    version: TRAINING_DATA_VERSION,
-    seed,
-    transactionCount: transactions.length,
-    normalCustomers: customers.map((customer) => customer.id).filter((key) => !involved.has(key)),
-    scenarios,
-    lookAlikes,
-  };
-  return { customers, transactions, labels };
+  return { id, customers, active, planned, scenarios, lookAlikes };
 }
 
 function createCustomers(count: number, id: (name: string) => string, random: Random) {
@@ -240,7 +247,7 @@ function ordinaryTime(day: number, random: Random) {
   return TRAINING_START + day * DAY + Math.floor(hour * HOUR);
 }
 
-function externalAccount(random: Random, pool = 9_000_000) {
+export function externalAccount(random: Random, pool = 9_000_000) {
   return String(700_000_000_000 + random.int(1, pool));
 }
 
@@ -721,7 +728,10 @@ function planInnocent(lookAlike: LookAlike, context: EventContext) {
 }
 
 /** Runs the plan in time order. A customer never spends more than the account holds. */
-function post(planned: PlannedPosting[], id: (name: string) => string): TrainingTransaction[] {
+export function post(
+  planned: PlannedPosting[],
+  id: (name: string) => string,
+): TrainingTransaction[] {
   const end = TRAINING_START + TRAINING_DAYS * DAY;
   const balances = new Map<string, number>();
   const transactions: TrainingTransaction[] = [];

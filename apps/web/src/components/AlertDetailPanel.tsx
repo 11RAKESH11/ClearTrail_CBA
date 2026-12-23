@@ -38,6 +38,7 @@ import { useUser } from '../auth/AuthProvider';
 import { AlertSummary } from './AlertSummary';
 import { RestrictionRequestForm } from './RestrictionRequestForm';
 import { Reference } from './Page';
+import { ReportedPayment } from './ReportedPayment';
 import { UiIcon } from './UiIcon';
 import { UnusualScore } from './UnusualScore';
 
@@ -637,7 +638,14 @@ export function AlertDetailPanel({
         <Stack spacing={2.5} sx={{ minWidth: 0 }}>
           <Stack spacing={1.25}>
             <Typography variant="h2">Why this was flagged</Typography>
-            {detail.evaluations.length === 0 && <Typography>No evaluations attached.</Typography>}
+            {detail.reports.map((report) => (
+              <Paper key={report.id} sx={{ p: 2.5 }}>
+                <ReportedPayment report={report} onChanged={onChanged} />
+              </Paper>
+            ))}
+            {!detail.evaluations.length && !detail.reports.length && (
+              <Typography>No evaluations attached.</Typography>
+            )}
             <AlertSummary detail={detail} />
             {detail.evaluations.map((evaluation) => (
               <EvaluationEvidence

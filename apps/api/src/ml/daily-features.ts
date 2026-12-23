@@ -51,6 +51,8 @@ export interface DailyFeatures {
 export interface FeatureCustomer {
   declaredMonthlyTurnoverPaise: number;
   accountOpenedAtMs: number;
+  /** Money the bank gave back to this customer, or took back from them (below zero). */
+  refunds?: { postedAtMs: number; paise: number }[];
 }
 
 interface DayTotals {
@@ -128,7 +130,13 @@ export function buildDailyFeatures(
     const sevenDays = lastDays(7);
     const in3d = sum(threeDays.map((item) => item.in));
     const out3d = sum(threeDays.map((item) => item.out));
-    const available = balance + today.in;
+    // A refund is the bank's doing, so it is no activity, but it changes what there is to spend.
+    // What was given back could be spent from then on. What was taken back was there until then.
+    const lastPostedAtMs = Math.max(...postings.map((posting) => posting.postedAtMs));
+    const refunded = (customer.refunds ?? []).filter(({ postedAtMs, paise }) =>
+      paise > 0 ? postedAtMs < lastPostedAtMs : istDay(postedAtMs) < day,
+    );
+    const available = balance + sum(refunded.map(({ paise }) => paise)) + today.in;
     const declared = customer.declaredMonthlyTurnoverPaise;
 
     rows.push({

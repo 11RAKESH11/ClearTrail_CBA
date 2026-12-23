@@ -1,6 +1,7 @@
 /**
- * Results of the two model tests, copied from docs/ml-model-results.json and
- * docs/ml-model-confirmation.json. A test checks that these figures match those files.
+ * Results of the two model tests and the ring finder test, copied from docs/ml-model-results.json,
+ * docs/ml-model-confirmation.json and docs/ring-finder-results.json. A test checks that these
+ * figures match those files.
  */
 export type Method = 'rules' | 'zScore' | 'isolationForest' | 'gradientBoosting';
 
@@ -53,3 +54,21 @@ export const PATTERNS_FOUND: readonly [pattern: string, customers: number, found
   ['Fan-in', 27, 0.5556],
   ['Profile mismatch', 21, 0.2381],
 ];
+
+export const RING_TEST = {
+  passed: true,
+  banks: 12,
+  rings: 192,
+  /** Groups opened, and how many of those were no ring at all. */
+  methods: {
+    finder: { found: 166, opened: 218, wrong: 51 },
+    largeTransfers: { found: 131, opened: 237, wrong: 106 },
+    joinedAlerts: { found: 114, opened: 183, wrong: 68 },
+  },
+};
+
+export const RING_METHOD_NAMES: Record<keyof typeof RING_TEST.methods, string> = {
+  finder: 'Fraud ring finder',
+  largeTransfers: 'Linking large transfers',
+  joinedAlerts: 'Linking customers with alerts',
+};

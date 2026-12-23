@@ -17,6 +17,7 @@ export type PageKey =
   | 'dashboard'
   | 'cases'
   | 'network'
+  | 'rings'
   | 'system'
   | 'rules'
   | 'ruleLab'
@@ -52,6 +53,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { path: '/cases', label: 'Cases', page: 'cases' },
     { path: '/customers', label: 'Customers', page: 'customers' },
     { path: '/network', label: 'Network', page: 'network' },
+    { path: '/rings', label: 'Fraud rings', page: 'rings' },
     { path: '/dashboard', label: 'Dashboard', page: 'dashboard' },
     { path: '/model-results', label: 'Model results', page: 'modelResults' },
   ],
@@ -61,6 +63,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { path: '/alerts', label: 'Alert queue', page: 'alerts' },
     { path: '/cases', label: 'Cases', page: 'cases' },
     { path: '/network', label: 'Network', page: 'network' },
+    { path: '/rings', label: 'Fraud rings', page: 'rings' },
     { path: '/customers', label: 'Customers', page: 'customers' },
     { path: '/rules', label: 'Rules', page: 'rules' },
     { path: '/rule-lab', label: 'Rule lab', page: 'ruleLab' },

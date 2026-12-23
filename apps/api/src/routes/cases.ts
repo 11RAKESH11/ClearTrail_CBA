@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
-import { formatPaise, hasPermission } from '@cleartrail/core';
+import {
+  formatPaise,
+  hasPermission,
+  PAYMENT_REPORTED,
+  PAYMENT_REPORT_STATEMENTS,
+} from '@cleartrail/core';
 import { Router } from 'express';
 import { sql, type Selectable } from 'kysely';
 import { z } from 'zod';
@@ -9,7 +14,9 @@ import type { TokenService } from '../auth/tokens';
 import type { ApprovalsTable, Db, DbTransaction, Executor } from '../db/database';
 import { AppError } from '../http/errors';
 import { parse, requestIdOf, uuidParam } from '../http/validate';
+import { ringEvidence } from '../ml/saved-rings';
 import { buildAccountNetwork, resolveNetworkFilters } from '../monitoring/network';
+import { reportedByCustomer, reportedPayments } from '../monitoring/payment-reports';
 import { customerRisk, lockCustomerRisk } from '../monitoring/risk';
 
 const statuses = ['INVESTIGATING', 'PENDING_APPROVAL', 'CLOSED'] as const;
@@ -41,7 +48,10 @@ const addAlertSchema = z.strictObject({ alertId: z.uuid(), version: z.int().min(
 const noteSchema = z.strictObject({ body: z.string().trim().min(1).max(4000) });
 const networkDate = z.union([z.iso.date(), z.iso.datetime({ offset: true })]);
 const evidenceSchema = z.discriminatedUnion('sourceType', [
-  z.strictObject({ sourceType: z.enum(['TRANSACTION', 'EVALUATION']), sourceId: z.uuid() }),
+  z.strictObject({
+    sourceType: z.enum(['TRANSACTION', 'EVALUATION', 'RING']),
+    sourceId: z.uuid(),
+  }),
   z.strictObject({
     sourceType: z.literal('NETWORK'),
     sourceId: z.uuid(),
@@ -125,6 +135,7 @@ async function readCase(db: Executor, id: string) {
         'alerts.rule_codes as ruleCodes',
         'alerts.disposition',
       ])
+      .select(reportedByCustomer.as('reported'))
       .orderBy('alerts.created_at')
       .orderBy('alerts.id')
       .execute(),
@@ -150,7 +161,7 @@ async function readCase(db: Executor, id: string) {
       .orderBy('id')
       .execute(),
     caseAlerts(db, id)
-      .innerJoin('alert_evaluations', 'alert_evaluations.alert_id', 'alerts.id')
+      .innerJoin('alert_evidence as alert_evaluations', 'alert_evaluations.alert_id', 'alerts.id')
       .innerJoin('evaluations', 'evaluations.id', 'alert_evaluations.evaluation_id')
       .innerJoin('transactions', 'transactions.id', 'evaluations.transaction_id')
       .select([
@@ -178,7 +189,8 @@ async function readCase(db: Executor, id: string) {
       .orderBy('number')
       .execute(),
   ]);
-  return { case: item, alerts, timeline, evidence, relatedEvidence, accounts };
+  const reports = await reportedPayments(db, { alertIds: alerts.map((alert) => alert.id) });
+  return { case: item, alerts, reports, timeline, evidence, relatedEvidence, accounts };
 }
 
 async function lockedCase(trx: DbTransaction, id: string) {
@@ -456,6 +468,7 @@ async function evidenceSnapshot(
     const graph = await buildAccountNetwork(trx, source.sourceId, filters);
     return { ...filters, ...graph };
   }
+  if (source.sourceType === 'RING') return ringEvidence(trx, source.sourceId, customerId);
   if (source.sourceType === 'TRANSACTION') {
     const posted = await trx
       .selectFrom('transactions')
@@ -546,12 +559,30 @@ const reportTime = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
 });
 
-function caseReport(detail: Awaited<ReturnType<typeof readCase>>) {
+type CaseDetail = Awaited<ReturnType<typeof readCase>>;
+
+/** Whether a reported payment went back to the customer, as one line of the printed report. */
+function refundLine({ refund }: CaseDetail['reports'][number]['payment']) {
+  if (refund?.status === 'APPROVED' && refund.decidedAt) {
+    return `<br>Refunded ${escapeHtml(formatPaise(refund.amountPaise))} · ${escapeHtml(reportTime.format(refund.decidedAt))} IST`;
+  }
+  return refund?.status === 'PENDING'
+    ? `<br>Refund of ${escapeHtml(formatPaise(refund.amountPaise))} waits for approval`
+    : '';
+}
+
+function caseReport(detail: CaseDetail) {
   const item = detail.case;
   const alerts = detail.alerts
     .map(
       (alert) =>
-        `<li>${escapeHtml(alert.id)} · ${escapeHtml(alert.level)} · score ${alert.score} · ${escapeHtml(alert.disposition ?? alert.status)} · ${escapeHtml(alert.ruleCodes.join(', '))}</li>`,
+        `<li>${escapeHtml(alert.id)} · ${escapeHtml(alert.level)} · score ${alert.score} · ${escapeHtml(alert.disposition ?? alert.status)} · ${escapeHtml([...(alert.reported ? [PAYMENT_REPORTED] : []), ...alert.ruleCodes].join(', '))}</li>`,
+    )
+    .join('');
+  const reports = detail.reports
+    .map(
+      ({ sender, reason, note, reportedAt, payment }) =>
+        `<li><strong>${escapeHtml(sender.name)}</strong> · ${escapeHtml(reportTime.format(reportedAt))} IST · “${escapeHtml(PAYMENT_REPORT_STATEMENTS[reason])}”<br>${escapeHtml(formatPaise(payment.amountPaise))} · ${escapeHtml(reportTime.format(payment.postedAt))} IST · ${escapeHtml(payment.id)}${refundLine(payment)}${note ? `<p>${escapeHtml(note)}</p>` : ''}</li>`,
     )
     .join('');
   const timeline = detail.timeline
@@ -586,6 +617,7 @@ footer{border-top:1px solid #8998a5;margin-top:2.5rem;padding-top:.5rem;font-wei
 <p>Customer ${escapeHtml(item.customerName)}\nLead investigator ${escapeHtml(item.ownerName)}\nStatus ${escapeHtml(item.status)}\nOutcome ${escapeHtml(item.outcome ?? 'Pending')}</p>
 <h2>Summary</h2><p>${escapeHtml(item.summary)}</p>
 <h2>Linked alerts</h2><ul>${alerts}</ul>
+${reports ? `<h2>Payments reported by customers</h2><ul>${reports}</ul>` : ''}
 <h2>Transaction facts</h2>${transactions ? `<ul>${transactions}</ul>` : '<p>No related transactions recorded.</p>'}
 <h2>Timeline and decisions</h2><ol>${timeline}</ol>
 <h2>Evidence hashes</h2>${evidence ? `<ul>${evidence}</ul>` : '<p>No evidence pinned.</p>'}

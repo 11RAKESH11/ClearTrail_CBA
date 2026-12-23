@@ -1,4 +1,4 @@
-import { RISK_LEVELS, RULE_CATALOGUE } from '@cleartrail/core';
+import { PAYMENT_REPORTED, RISK_LEVELS, RULE_CATALOGUE } from '@cleartrail/core';
 import {
   Alert,
   Avatar,
@@ -25,14 +25,17 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   ALERT_STATUSES,
+  alertReasons,
   DISPOSITIONS,
   istDate,
   type AlertDetail,
   type AlertItem,
   useAlertAssignees,
 } from '../api/alerts';
+import { useKnownAlertUpdates } from '../api/alertUpdates';
 import { api, ApiError } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
+import { UnseenDot } from '../components/AlertBell';
 import { AlertDetailPanel, AlertLevel, AlertStatusChip } from '../components/AlertDetailPanel';
 import { StatusChip, StatusTabs } from '../components/Page';
 import { unusualLabel } from '../components/UnusualScore';
@@ -55,9 +58,6 @@ const secondaryFilterKeys = ['disposition', 'dateField', 'from', 'to', 'customer
 const compactCell = { display: { xs: 'none', lg: 'table-cell' } } as const;
 const number = new Intl.NumberFormat('en-IN');
 
-const ruleNames = new Map<string, string>(RULE_CATALOGUE.map(({ code, name }) => [code, name]));
-const ruleReasons = (codes: string[]) =>
-  codes.map((code) => ruleNames.get(code) ?? code).join(' · ');
 const levelLabel = (level: string) => level[0] + level.slice(1).toLowerCase();
 
 const statusTabs = [['', 'All'], ['OPEN', 'Open'], ...Object.entries(ALERT_STATUSES)] as const;
@@ -276,6 +276,7 @@ function QueueFilters({
           onChange={(event) => apply('rule', event.target.value)}
         >
           <MenuItem value="">All rules</MenuItem>
+          <MenuItem value="REPORTED">{PAYMENT_REPORTED}</MenuItem>
           {RULE_CATALOGUE.map(({ code, name }) => (
             <MenuItem key={code} value={code}>
               {code} · {name}
@@ -419,7 +420,10 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
     queryFn: () => api<{ items: AlertItem[]; total: number }>(`/alerts?${queueParams}`),
     enabled: !alertId,
     placeholderData: keepPreviousData,
+    // New alerts show at once, through the bell. This picks up claims, closures and ML scores.
+    refetchInterval: 15_000,
   });
+  const updates = useKnownAlertUpdates();
   const detail = useQuery({
     queryKey: ['alert-detail', user.id, alertId],
     queryFn: () => api<AlertDetail>(`/alerts/${encodeURIComponent(alertId!)}`),
@@ -457,17 +461,29 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
         </Stack>
       );
     }
+    const latest = updates.find(({ id }) => id === alertId);
     return (
-      <AlertDetailPanel
-        key={alertId}
-        detail={detail.data}
-        onChanged={changed}
-        onBack={() => openAlert(null)}
-        onOpenAlert={openAlert}
-      />
+      <Stack spacing={2}>
+        {latest && latest.version > detail.data.alert.version && !detail.isFetching && (
+          <Alert
+            severity="info"
+            action={<Button onClick={() => void detail.refetch()}>Reload</Button>}
+          >
+            This alert has changed since you opened it.
+          </Alert>
+        )}
+        <AlertDetailPanel
+          key={alertId}
+          detail={detail.data}
+          onChanged={changed}
+          onBack={() => openAlert(null)}
+          onOpenAlert={openAlert}
+        />
+      </Stack>
     );
   }
 
+  const unseen = new Set(updates.filter((update) => update.unseen).map(({ id }) => id));
   const statusTab = filters.has('open') ? 'OPEN' : (filters.get('status') ?? '');
   function changeStatus(status: string) {
     const next = new URLSearchParams(filters);
@@ -556,7 +572,10 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
                       key={alert.id}
                       hover
                       onClick={() => openAlert(alert.id)}
-                      sx={{ cursor: 'pointer' }}
+                      sx={{
+                        cursor: 'pointer',
+                        ...(unseen.has(alert.id) && { bgcolor: '#f5f7ff' }),
+                      }}
                     >
                       <TableCell component="th" scope="row">
                         <Button
@@ -572,8 +591,13 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
                         >
                           {alert.customerName}
                         </Button>
+                        {unseen.has(alert.id) && (
+                          <Box component="span" sx={{ ml: 1 }}>
+                            <UnseenDot />
+                          </Box>
+                        )}
                         <Typography variant="caption" color="text.secondary" display="block">
-                          {ruleReasons(alert.ruleCodes)}
+                          {alertReasons(alert)}
                         </Typography>
                         <Typography
                           variant="caption"

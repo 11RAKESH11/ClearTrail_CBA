@@ -13,6 +13,7 @@ import type { TokenService } from '../auth/tokens';
 import type { Db, Executor } from '../db/database';
 import { AppError } from '../http/errors';
 import { parse, uuidParam } from '../http/validate';
+import { isReportable } from '../monitoring/payment-reports';
 
 const day = z.iso.date();
 const dateFilter = z.union([day, z.iso.datetime({ offset: true })]);
@@ -51,7 +52,10 @@ function transactions(db: Executor) {
     .innerJoin('accounts as source', 'source.id', 'txn.source_account_id')
     .innerJoin('accounts as target', 'target.id', 'txn.target_account_id')
     .leftJoin('customers as sender', 'sender.id', 'source.customer_id')
-    .leftJoin('customers as recipient', 'recipient.id', 'target.customer_id');
+    .leftJoin('customers as recipient', 'recipient.id', 'target.customer_id')
+    .leftJoin('payment_reports as report', 'report.transaction_id', 'txn.id')
+    .leftJoin('transactions as refund', 'refund.refund_of', 'txn.id')
+    .leftJoin('transactions as refunded', 'refunded.id', 'txn.refund_of');
 }
 
 function search(db: Executor, filters: ListFilters) {
@@ -112,6 +116,14 @@ const fields = [
   'target.type as targetType',
   'target.number as targetNumber',
   'recipient.user_id as targetOwner',
+  'report.reason as reportReason',
+  'report.created_at as reportedAt',
+  'refund.id as refundId',
+  'refund.amount_paise as refundPaise',
+  'refund.posted_at as refundAt',
+  'refunded.id as refundedId',
+  'refunded.amount_paise as refundedPaise',
+  'refunded.posted_at as refundedAt',
 ] as const;
 
 function transactionView(db: Executor) {
@@ -181,6 +193,22 @@ function toView(row: TransactionRow, auth: AuthContext) {
     reference: row.reference,
     source,
     target,
+    // Only the sender and staff learn of a report. Telling the person who was paid would warn them.
+    report:
+      row.reportReason && (staff || ownSource)
+        ? { reason: row.reportReason, reportedAt: row.reportedAt }
+        : null,
+    canReport:
+      ownSource &&
+      !row.reportReason &&
+      isReportable({ type: row.type, sender: row.sourceOwner, receiver: row.targetOwner }),
+    // The money that came back from this payment, or the payment that this money came back from.
+    refund: row.refundId
+      ? { id: row.refundId, amountPaise: row.refundPaise, postedAt: row.refundAt }
+      : null,
+    refundOf: row.refundedId
+      ? { id: row.refundedId, amountPaise: row.refundedPaise, postedAt: row.refundedAt }
+      : null,
   };
 }
 

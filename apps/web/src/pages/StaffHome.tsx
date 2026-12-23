@@ -1,4 +1,4 @@
-import { RULE_CATALOGUE, type StaffRole } from '@cleartrail/core';
+import type { StaffRole } from '@cleartrail/core';
 import {
   Alert,
   Box,
@@ -15,7 +15,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { istDate, type AlertItem } from '../api/alerts';
+import { alertReasons, istDate, type AlertItem } from '../api/alerts';
 import { APPROVAL_KINDS, type ApprovalKind } from '../api/approvals';
 import { CASE_STATUSES, type CaseStatus } from '../api/cases';
 import { api } from '../api/client';
@@ -26,7 +26,6 @@ import { UiIcon } from '../components/UiIcon';
 import type { PageKey } from '../navigation';
 
 const number = new Intl.NumberFormat('en-IN');
-const ruleNames = new Map<string, string>(RULE_CATALOGUE.map(({ code, name }) => [code, name]));
 
 interface Page<T> {
   items: T[];
@@ -208,7 +207,7 @@ function AlertPanel({ title, query, empty }: { title: string; query: string; emp
       render={(alert) => ({
         to: `/alerts?alertId=${alert.id}`,
         primary: alert.customerName,
-        secondary: alert.ruleCodes.map((code) => ruleNames.get(code) ?? code).join(' · '),
+        secondary: alertReasons(alert),
         end: (
           <Stack direction="row" gap={0.75} flexWrap="wrap" justifyContent="end">
             <AlertStatusChip status={alert.status} />
