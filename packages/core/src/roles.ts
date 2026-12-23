@@ -23,6 +23,7 @@ export const PERMISSIONS = [
   'alerts.assign.any',
   'alerts.dispose',
   'restrictions.request',
+  'refunds.request',
   'approvals.decide',
   'rules.read',
   'rules.draft',
@@ -47,6 +48,7 @@ const MATRIX: Record<Role, readonly Permission[]> = {
     'alerts.assign.self',
     'alerts.dispose',
     'restrictions.request',
+    'refunds.request',
   ],
   SUPERVISOR: [
     'customers.search',
@@ -54,6 +56,7 @@ const MATRIX: Record<Role, readonly Permission[]> = {
     'monitoring.read',
     'alerts.assign.any',
     'restrictions.request',
+    'refunds.request',
     'approvals.decide',
     'rules.read',
     'backtests.run',

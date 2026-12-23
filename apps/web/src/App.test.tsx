@@ -118,11 +118,11 @@ describe('sign-in flow', () => {
     await user.type(screen.getByLabelText(/^password/i), 'test passphrase');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText(/Try again in [12] seconds/)).toBeInTheDocument();
-    await user.type(screen.getByLabelText(/^password/i), 'test passphrase');
+    // Pasted, because typing it on a busy computer can take longer than the two seconds.
+    await user.click(screen.getByLabelText(/^password/i));
+    await user.paste('test passphrase');
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled(), {
-      timeout: 4000,
-    });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled());
   });
 
   it('holds a user who must change their password on the password page', async () => {
@@ -220,8 +220,9 @@ it('shows owned cases alongside assigned alerts in My work', async () => {
   });
   vi.stubGlobal('fetch', fetchMock);
   renderApp(<App />, '/my-work');
-  const item = await screen.findByRole('link', { name: 'CT-1' });
-  expect(item).toHaveAttribute('href', '/cases?caseId=c1');
+  // Waits by text. Looking by role is slow, and repeating it holds up the page that is loading.
+  await screen.findByText('CT-1');
+  expect(screen.getByRole('link', { name: 'CT-1' })).toHaveAttribute('href', '/cases?caseId=c1');
   expect(screen.getByRole('heading', { name: 'Assigned alerts' })).toBeInTheDocument();
 });
 
@@ -244,8 +245,8 @@ it('sorts the alert queue by ML score and opens the model results', async () => 
   await waitFor(() => expect(urls.some((url) => url.includes('sort=unusual'))).toBe(true));
   expect(calls.some((call) => call.key.startsWith('POST /alerts'))).toBe(false);
   await user.click(screen.getByRole('link', { name: 'Model results' }));
-  expect(await screen.findByRole('table', { name: /Second test/ })).toHaveTextContent('64%');
-  expect(screen.getByText('Did not pass')).toBeInTheDocument();
+  expect(await screen.findByText('Did not pass')).toBeInTheDocument();
+  expect(screen.getByRole('table', { name: /Second test/ })).toHaveTextContent('64%');
 });
 
 describe('session restore', () => {

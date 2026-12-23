@@ -145,7 +145,7 @@ export function replayRoutes(db: Db, tokens: TokenService): Router {
             .executeTakeFirst();
           if (!alert) throw new AppError(404, 'NOT_FOUND', 'Alert not found.');
           let base = trx
-            .selectFrom('alert_evaluations')
+            .selectFrom('alert_evidence as alert_evaluations')
             .innerJoin('evaluations', 'evaluations.id', 'alert_evaluations.evaluation_id')
             .where('alert_evaluations.alert_id', '=', alertId);
           if (evaluationId) base = base.where('evaluations.id', '=', evaluationId);

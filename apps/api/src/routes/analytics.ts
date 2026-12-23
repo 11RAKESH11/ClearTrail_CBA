@@ -110,11 +110,15 @@ function overviewSource(dates: ReturnType<typeof period>, mine: string | null) {
       from accounts join scoped_customers on scoped_customers.id = accounts.customer_id
       where accounts.closed_at is null and accounts.restriction in ('DEBIT', 'FULL')
     ), suspicious_ids as (
-      select distinct evidence.id
+      select evidence.id
       from closed_alerts a
       join alert_evaluations ae on ae.alert_id = a.id
       join evaluation_results r on r.evaluation_id = ae.evaluation_id and r.matched
       cross join lateral unnest(r.contributing_txn_ids) evidence(id)
+      where a.disposition = 'CONFIRMED_SIMULATED'
+      union
+      select report.transaction_id
+      from closed_alerts a join payment_reports report on report.alert_id = a.id
       where a.disposition = 'CONFIRMED_SIMULATED'
     ), pending_evaluations as (
       select id from outbox_tasks

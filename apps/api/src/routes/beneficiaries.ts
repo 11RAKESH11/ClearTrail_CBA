@@ -8,7 +8,7 @@ import type { Db } from '../db/database';
 import { AppError } from '../http/errors';
 import { parse, requestIdOf, uuidParam } from '../http/validate';
 
-const createSchema = z.strictObject({
+export const createSchema = z.strictObject({
   name: z
     .string()
     .trim()

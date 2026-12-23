@@ -1,7 +1,13 @@
-import type { RiskLevel, TransactionType } from '@cleartrail/core';
+import {
+  PAYMENT_REPORTED,
+  RULE_CATALOGUE,
+  type RiskLevel,
+  type TransactionType,
+} from '@cleartrail/core';
 import { useQuery } from '@tanstack/react-query';
 import { useUser } from '../auth/AuthProvider';
 import { api } from './client';
+import type { ReportedPayment } from './paymentReports';
 
 export const ALERT_STATUSES = {
   NEW: 'New',
@@ -37,6 +43,8 @@ export interface AlertItem {
   level: RiskLevel;
   score: number;
   ruleCodes: string[];
+  /** A customer reported a payment that this alert is about. */
+  reported: boolean;
   disposition: Disposition | null;
   rationale: string | null;
   previousAlertId: string | null;
@@ -46,6 +54,14 @@ export interface AlertItem {
   version: number;
   /** Advisory model score, from 0 to 100. Empty until the day has been scored. */
   unusualPercentile?: number | null;
+}
+
+const ruleNames = new Map<string, string>(RULE_CATALOGUE.map(({ code, name }) => [code, name]));
+
+/** Why an alert was raised, in a few words. What a customer said comes before what rules found. */
+export function alertReasons({ reported, ruleCodes }: Pick<AlertItem, 'reported' | 'ruleCodes'>) {
+  const rules = ruleCodes.map((code) => ruleNames.get(code) ?? code);
+  return (reported ? [PAYMENT_REPORTED, ...rules] : rules).join(' · ');
 }
 
 export interface UnusualDay {
@@ -58,6 +74,7 @@ export interface UnusualDay {
 
 export interface AlertDetail {
   alert: AlertItem & { unusual?: UnusualDay | null };
+  reports: ReportedPayment[];
   evaluations: AlertEvaluation[];
   results: AlertRuleResult[];
   timeline: { id: string; type: TransactionType; amountPaise: number; postedAt: string }[];

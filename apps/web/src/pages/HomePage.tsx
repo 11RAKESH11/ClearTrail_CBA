@@ -23,6 +23,7 @@ const typeLabels: Record<TransactionType, string> = {
   PAYMENT: 'Payment',
   DEPOSIT: 'Cash deposit',
   WITHDRAWAL: 'Cash withdrawal',
+  REFUND: 'Refund',
 };
 
 const roleSummaries: Record<StaffRole, string> = {

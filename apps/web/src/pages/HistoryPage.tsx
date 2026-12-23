@@ -2,6 +2,7 @@ import {
   formatPaise,
   rupeesToPaise,
   TRANSACTION_TYPES,
+  type PaymentReportReason,
   type TransactionType,
 } from '@cleartrail/core';
 import {
@@ -36,13 +37,15 @@ import {
 } from '../api/accounts';
 import { api, ApiError } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
-import { PageHeader, Section } from '../components/Page';
+import { PageHeader, Section, StatusChip } from '../components/Page';
+import { ReportPayment } from '../components/ReportPayment';
 
 const typeLabels: Record<TransactionType, string> = {
   TRANSFER: 'Transfer',
   PAYMENT: 'Payment',
   DEPOSIT: 'Cash deposit',
   WITHDRAWAL: 'Cash withdrawal',
+  REFUND: 'Refund',
 };
 const postedTime = new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium',
@@ -71,6 +74,12 @@ interface TransactionParty {
   accountNumber: string | null;
 }
 
+interface LinkedTransaction {
+  id: string;
+  amountPaise: number;
+  postedAt: string;
+}
+
 interface Transaction {
   id: string;
   type: TransactionType;
@@ -80,6 +89,13 @@ interface Transaction {
   reference: string | null;
   source: TransactionParty;
   target: TransactionParty;
+  /** Set once the customer has reported this payment. */
+  report: { reason: PaymentReportReason; reportedAt: string } | null;
+  canReport: boolean;
+  /** The money that came back from this payment. */
+  refund: LinkedTransaction | null;
+  /** The payment that this money came back from. */
+  refundOf: LinkedTransaction | null;
 }
 
 interface AccountEntry extends Transaction {
@@ -469,7 +485,25 @@ export function HistoryPage() {
                     {history.data.items.map((entry) => (
                       <TableRow key={entry.id} hover>
                         <TableCell>{postedTime.format(new Date(entry.postedAt))}</TableCell>
-                        <TableCell>{typeLabels[entry.type]}</TableCell>
+                        <TableCell>
+                          {typeLabels[entry.type]}
+                          {(entry.refund || entry.report) && (
+                            <Box sx={{ mt: 0.5 }}>
+                              {entry.refund ? (
+                                <StatusChip
+                                  label={
+                                    entry.refund.amountPaise < entry.amountPaise
+                                      ? 'Partly refunded'
+                                      : 'Refunded'
+                                  }
+                                  tone="success"
+                                />
+                              ) : (
+                                <StatusChip label="Reported" tone="warning" />
+                              )}
+                            </Box>
+                          )}
+                        </TableCell>
                         <TableCell>
                           {partyText(entry.direction === 'DEBIT' ? entry.target : entry.source)}
                         </TableCell>
@@ -540,6 +574,28 @@ export function TransactionDetail({
     queryFn: () => api<Transaction>(`/transactions/${id}`),
   });
   const transaction = detail.data;
+  const [reporting, setReporting] = useState(false);
+  if (transaction && reporting) {
+    return (
+      <Dialog
+        open
+        onClose={close}
+        fullWidth
+        maxWidth="sm"
+        aria-labelledby="transaction-detail-title"
+      >
+        <ReportPayment
+          paymentId={id}
+          titleId="transaction-detail-title"
+          onBack={() => setReporting(false)}
+          onClose={close}
+        >
+          {formatPaise(transaction.amountPaise)} to {partyText(transaction.target)}, sent on{' '}
+          {postedTime.format(new Date(transaction.postedAt))} IST
+        </ReportPayment>
+      </Dialog>
+    );
+  }
   return (
     <Dialog open onClose={close} fullWidth maxWidth="sm" aria-labelledby="transaction-detail-title">
       <DialogTitle id="transaction-detail-title">Transaction details</DialogTitle>
@@ -570,13 +626,36 @@ export function TransactionDetail({
               <Typography>Purpose {transaction.purposeCode.toLowerCase()}</Typography>
             )}
             {transaction.reference && <Typography>Reference {transaction.reference}</Typography>}
+            {transaction.refundOf && (
+              <Typography>
+                Refund of the payment of {formatPaise(transaction.refundOf.amountPaise)} made on{' '}
+                {postedTime.format(new Date(transaction.refundOf.postedAt))} IST
+              </Typography>
+            )}
             <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
               Transaction ID {transaction.id}
             </Typography>
+            {transaction.report && (
+              <Alert severity="info">
+                You reported this payment on{' '}
+                {postedTime.format(new Date(transaction.report.reportedAt))} IST.
+              </Alert>
+            )}
+            {transaction.refund && (
+              <Alert severity="success">
+                {formatPaise(transaction.refund.amountPaise)} was refunded on{' '}
+                {postedTime.format(new Date(transaction.refund.postedAt))} IST.
+              </Alert>
+            )}
           </Stack>
         )}
       </DialogContent>
       <DialogActions>
+        {transaction?.canReport && (
+          <Button onClick={() => setReporting(true)} sx={{ mr: 'auto' }}>
+            Report this payment
+          </Button>
+        )}
         <Button onClick={close}>Close</Button>
       </DialogActions>
     </Dialog>

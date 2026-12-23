@@ -9,6 +9,7 @@ import { AppError, errorHandler, notFound } from './http/errors';
 import type { Logger } from './logger';
 import { accountRoutes } from './routes/accounts';
 import { adminUserRoutes } from './routes/admin-users';
+import { alertUpdateRoutes } from './routes/alert-updates';
 import { alertRoutes } from './routes/alerts';
 import { analyticsRoutes } from './routes/analytics';
 import { approvalRoutes } from './routes/approvals';
@@ -20,8 +21,12 @@ import { caseRoutes } from './routes/cases';
 import { customerRoutes } from './routes/customers';
 import { historyRoutes, transactionRoutes } from './routes/history';
 import { networkRoutes } from './routes/network';
+import { payeeNameRoutes } from './routes/payee-names';
+import { paymentReportRoutes } from './routes/payment-reports';
+import { refundRoutes } from './routes/refunds';
 import { postingRoutes } from './routes/posting';
 import { restrictionRoutes } from './routes/restrictions';
+import { ringRoutes } from './routes/rings';
 import { replayRoutes } from './routes/replay';
 import { ruleRoutes, ruleVersionRoutes } from './routes/rules';
 import { systemRoutes } from './routes/system';
@@ -45,11 +50,15 @@ const REQUEST_ID =
   /^(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|req-(?![a-z0-9]*\d{8})[a-z0-9]{1,12})$/i;
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
-function requestLog(req: Request, res: Response, { responseTime }: { responseTime: number }) {
+function routeOf(req: Request): string {
   const path = req.route?.path as unknown;
+  return typeof path === 'string' ? `${req.baseUrl}${path}` : 'unmatched';
+}
+
+function requestLog(req: Request, res: Response, { responseTime }: { responseTime: number }) {
   return {
     method: req.method,
-    route: typeof path === 'string' ? `${req.baseUrl}${path}` : 'unmatched',
+    route: routeOf(req),
     statusCode: res.statusCode,
     responseTime,
   };
@@ -67,6 +76,9 @@ export function createApp({ db, logger, settings }: AppDeps): Express {
       quietResLogger: true,
       customSuccessObject: requestLog,
       customErrorObject: (req, res, _error, details) => requestLog(req, res, details),
+      // Every open staff screen asks for alert updates every few seconds. Only failures are news.
+      customLogLevel: (req, res) =>
+        res.statusCode < 400 && routeOf(req) === '/api/v1/alerts/updates' ? 'debug' : 'info',
       genReqId: (req, res) => {
         const header = req.headers['x-request-id'];
         const id = typeof header === 'string' && REQUEST_ID.test(header) ? header : randomUUID();
@@ -119,16 +131,21 @@ export function createApp({ db, logger, settings }: AppDeps): Express {
   api.use('/accounts', historyRoutes(db, tokens));
   api.use('/accounts', restrictionRoutes(db, tokens));
   api.use('/accounts', accountRoutes(db, tokens));
+  api.use('/beneficiaries', payeeNameRoutes(db, tokens));
   api.use('/beneficiaries', beneficiaryRoutes(db, tokens));
   api.use('/customers', customerRoutes(db, tokens));
   api.use('/transfers', postingRoutes(db, tokens, 'transfer'));
   api.use('/cash-transactions', postingRoutes(db, tokens, 'cash'));
+  api.use('/transactions', paymentReportRoutes(db, tokens));
+  api.use('/transactions', refundRoutes(db, tokens));
   api.use('/transactions', transactionRoutes(db, tokens));
+  api.use('/alerts', alertUpdateRoutes(db, tokens));
   api.use('/alerts', replayRoutes(db, tokens));
   api.use('/alerts', alertRoutes(db, tokens));
   api.use('/approvals', approvalRoutes(db, tokens));
   api.use('/cases', caseRoutes(db, tokens));
   api.use('/network', networkRoutes(db, tokens));
+  api.use('/rings', ringRoutes(db, tokens));
   api.use('/rules', ruleRoutes(db, tokens));
   api.use('/rule-versions', ruleVersionRoutes(db, tokens));
   api.use('/backtests', backtestRoutes(db, tokens));

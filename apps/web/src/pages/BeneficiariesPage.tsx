@@ -26,10 +26,19 @@ import {
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { api, ApiError } from '../api/client';
+import { checkPayeeName, usePayeeNameChecks } from '../api/payeeNames';
 import { useUser } from '../auth/AuthProvider';
 import { EmptyState, PageHeader, TwoColumns } from '../components/Page';
+import {
+  isNameWarning,
+  PayeeNameDialog,
+  PayeeNameLabel,
+  savedNotice,
+  type NameWarning,
+} from '../components/PayeeName';
 
 export function BeneficiariesPage() {
   const user = useUser();
@@ -40,23 +49,35 @@ export function BeneficiariesPage() {
   const [accountNumber, setAccountNumber] = useState('');
   const [pendingRemoval, setPendingRemoval] = useState<Beneficiary | null>(null);
   const [notice, setNotice] = useState('');
+  const [nameWarning, setNameWarning] = useState<NameWarning | null>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  const nameChecks = usePayeeNameChecks();
 
   const list = useQuery({
     queryKey,
     queryFn: () => api<{ beneficiaries: Beneficiary[] }>('/beneficiaries'),
   });
   const add = useMutation({
-    mutationFn: () =>
-      api<Beneficiary>('/beneficiaries', {
-        method: 'POST',
-        body: { name, bankCode, accountNumber },
-      }),
-    onSuccess: () => {
+    mutationFn: async ({ warned }: { warned: boolean }) => {
+      const body = { name, bankCode, accountNumber };
+      const nameCheck = warned ? null : await checkPayeeName(body);
+      if (!isNameWarning(nameCheck)) {
+        await api<Beneficiary>('/beneficiaries', { method: 'POST', body });
+      }
+      return nameCheck;
+    },
+    onSuccess: (nameCheck) => {
+      if (isNameWarning(nameCheck)) {
+        setNameWarning(nameCheck);
+        return;
+      }
+      setNameWarning(null);
       setName('');
       setAccountNumber('');
-      setNotice('Beneficiary saved.');
+      setNotice(savedNotice(nameCheck, bankCode));
       return queryClient.invalidateQueries({ queryKey });
     },
+    onError: () => setNameWarning(null),
   });
   const remove = useMutation({
     mutationFn: (id: string) => api<void>(`/beneficiaries/${id}`, { method: 'DELETE' }),
@@ -71,7 +92,7 @@ export function BeneficiariesPage() {
   function addBeneficiary(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice('');
-    add.mutate();
+    add.mutate({ warned: false });
   }
 
   return (
@@ -119,6 +140,7 @@ export function BeneficiariesPage() {
                       <TableRow key={beneficiary.id}>
                         <TableCell component="th" scope="row">
                           {beneficiary.name}
+                          <PayeeNameLabel result={nameChecks.data?.[beneficiary.id]} />
                         </TableCell>
                         <TableCell>{BANKS[beneficiary.bankCode]}</TableCell>
                         <TableCell>{beneficiary.accountNumber.slice(-4)}</TableCell>
@@ -159,7 +181,10 @@ export function BeneficiariesPage() {
                 required
                 disabled={add.isPending}
                 error={Boolean(fieldError?.fieldMessage('name'))}
-                helperText={fieldError?.fieldMessage('name')}
+                helperText={
+                  fieldError?.fieldMessage('name') ?? 'Enter the name of the account holder.'
+                }
+                inputRef={nameField}
                 slotProps={{ htmlInput: { maxLength: 100 } }}
               />
               <TextField
@@ -195,6 +220,20 @@ export function BeneficiariesPage() {
           </Paper>
         }
       />
+      {nameWarning && (
+        <PayeeNameDialog
+          result={nameWarning}
+          name={name}
+          bankCode={bankCode}
+          accountNumber={accountNumber}
+          saving={add.isPending}
+          onEdit={() => {
+            flushSync(() => setNameWarning(null));
+            nameField.current?.focus();
+          }}
+          onSave={() => add.mutate({ warned: true })}
+        />
+      )}
       {pendingRemoval && (
         <Dialog open onClose={() => !remove.isPending && setPendingRemoval(null)}>
           <DialogTitle>Remove {pendingRemoval.name}?</DialogTitle>

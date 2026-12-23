@@ -28,9 +28,8 @@ def read_json(path):
 
 def everyday_features(history, labels):
     owners = history["owners"]
-    hidden = {
-        txn for event in labels["scenarios"] + labels["lookAlikes"] for txn in event["transactionIds"]
-    }
+    events = labels["scenarios"] + labels["lookAlikes"] + labels.get("groups", [])
+    hidden = {txn for event in events for txn in event["transactionIds"]}
     last = max(txn["at"] for txn in history["transactions"])
     accounts = defaultdict(int)
     for customer in owners.values():
@@ -59,30 +58,41 @@ def everyday_features(history, labels):
     return customers, np.asarray(rows, dtype=float)
 
 
+def read_bank(history_file, labels_file):
+    history, labels = read_json(history_file), read_json(labels_file)
+    if labels["seed"] != history["seed"] or labels["version"] != history["generatorVersion"]:
+        raise ValueError("The labels do not belong to this history")
+    return history, labels
+
+
+def shortcut_score(features, truth):
+    """How well a classifier finds the wanted customers: 0.5 is guessing, 1.0 is always right."""
+    model = RandomForestClassifier(n_estimators=300, min_samples_leaf=3, random_state=42, n_jobs=4)
+    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    guesses = cross_val_predict(model, features, truth, cv=folds, method="predict_proba")[:, 1]
+    strongest = np.argsort(-model.fit(features, truth).feature_importances_)[:3]
+    return round(float(roc_auc_score(truth, guesses)), 3), [FEATURES[i] for i in strongest]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--history", required=True)
     parser.add_argument("--labels", required=True)
     args = parser.parse_args()
-    history, labels = read_json(args.history), read_json(args.labels)
-    if labels["seed"] != history["seed"] or labels["version"] != history["generatorVersion"]:
-        raise ValueError("The labels do not belong to this history")
+    history, labels = read_bank(args.history, args.labels)
     customers, features = everyday_features(history, labels)
     suspicious = {event["customerId"] for event in labels["scenarios"]}
     truth = np.asarray([customer in suspicious for customer in customers], dtype=int)
-    model = RandomForestClassifier(n_estimators=300, min_samples_leaf=3, random_state=42, n_jobs=4)
-    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-    guesses = cross_val_predict(model, features, truth, cv=folds, method="predict_proba")[:, 1]
-    strongest = model.fit(features, truth).feature_importances_
+    score, strongest = shortcut_score(features, truth)
     print(json.dumps({
         "generatorVersion": labels["version"], "seed": labels["seed"],
         "customers": len(customers), "suspiciousCustomers": int(truth.sum()),
-        "shortcutScore": round(float(roc_auc_score(truth, guesses)), 3),
+        "shortcutScore": score,
         "medianEverydayPostings": {
             "suspicious": float(np.median(features[truth == 1, 0])),
             "others": float(np.median(features[truth == 0, 0])),
         },
-        "strongestClues": [FEATURES[i] for i in np.argsort(-strongest)[:3]],
+        "strongestClues": strongest,
     }, indent=2))
 
 

@@ -1,0 +1,2033 @@
+{
+  "finder": "ring-finder-1.0",
+  "data": "rings-1.0",
+  "settings": {
+    "finder": {
+      "lookBackDays": 60,
+      "longestWaitDays": 9,
+      "leastPassedOn": 0.8,
+      "habitDays": 30,
+      "handoverChance": 0.05,
+      "trailChance": 0.0005,
+      "joinDays": 7,
+      "mostMembers": 10,
+      "leastStrength": 1
+    },
+    "largeTransfers": {
+      "alertsNeeded": 0,
+      "lookBackDays": 90,
+      "leastPaise": 2000000,
+      "rankBy": "money",
+      "mostMembers": 8
+    },
+    "joinedAlerts": {
+      "alertsNeeded": 2,
+      "lookBackDays": 60,
+      "leastPaise": 3000000,
+      "rankBy": "alert score",
+      "mostMembers": 8
+    }
+  },
+  "rings": 192,
+  "passed": true,
+  "passMark": {
+    "beatsLargeTransfers": true,
+    "beatsJoinedAlerts": true,
+    "opensNoMoreInnocentGroups": true
+  },
+  "gains": {
+    "largeTransfers": {
+      "gains": [
+        1,
+        4,
+        2,
+        4,
+        3,
+        3,
+        4,
+        2,
+        -1,
+        4,
+        3,
+        6
+      ],
+      "average": 2.9166666666666665,
+      "interval": [
+        1.9166666666666667,
+        3.8333333333333335
+      ]
+    },
+    "joinedAlerts": {
+      "gains": [
+        1,
+        5,
+        3,
+        4,
+        4,
+        5,
+        7,
+        4,
+        1,
+        6,
+        4,
+        8
+      ],
+      "average": 4.333333333333333,
+      "interval": [
+        3.25,
+        5.5
+      ]
+    }
+  },
+  "methods": {
+    "finder": {
+      "found": 166,
+      "opened": 218,
+      "innocent": 34,
+      "unrelated": 17,
+      "members": 807,
+      "membersWithoutAlert": 283,
+      "byVersion": {
+        "One lap": {
+          "rings": 48,
+          "found": 42
+        },
+        "Fast": {
+          "rings": 50,
+          "found": 50
+        },
+        "Small": {
+          "rings": 49,
+          "found": 44
+        },
+        "Slow": {
+          "rings": 45,
+          "found": 30
+        }
+      },
+      "byPattern": {
+        "Circular flow": {
+          "rings": 48,
+          "found": 42
+        },
+        "Collector network": {
+          "rings": 24,
+          "found": 11
+        },
+        "Layered chain": {
+          "rings": 24,
+          "found": 24
+        },
+        "Repeating circle": {
+          "rings": 24,
+          "found": 24
+        },
+        "Split and rejoin": {
+          "rings": 24,
+          "found": 18
+        },
+        "Cash-out crew": {
+          "rings": 24,
+          "found": 23
+        },
+        "Fake trade": {
+          "rings": 24,
+          "found": 24
+        }
+      }
+    },
+    "largeTransfers": {
+      "found": 131,
+      "opened": 237,
+      "innocent": 67,
+      "unrelated": 39,
+      "members": 621,
+      "membersWithoutAlert": 95,
+      "byVersion": {
+        "One lap": {
+          "rings": 48,
+          "found": 39
+        },
+        "Fast": {
+          "rings": 50,
+          "found": 48
+        },
+        "Small": {
+          "rings": 49,
+          "found": 0
+        },
+        "Slow": {
+          "rings": 45,
+          "found": 44
+        }
+      },
+      "byPattern": {
+        "Circular flow": {
+          "rings": 48,
+          "found": 39
+        },
+        "Collector network": {
+          "rings": 24,
+          "found": 19
+        },
+        "Layered chain": {
+          "rings": 24,
+          "found": 13
+        },
+        "Repeating circle": {
+          "rings": 24,
+          "found": 13
+        },
+        "Split and rejoin": {
+          "rings": 24,
+          "found": 15
+        },
+        "Cash-out crew": {
+          "rings": 24,
+          "found": 15
+        },
+        "Fake trade": {
+          "rings": 24,
+          "found": 17
+        }
+      }
+    },
+    "joinedAlerts": {
+      "found": 114,
+      "opened": 183,
+      "innocent": 52,
+      "unrelated": 16,
+      "members": 490,
+      "membersWithoutAlert": 0,
+      "byVersion": {
+        "One lap": {
+          "rings": 48,
+          "found": 33
+        },
+        "Fast": {
+          "rings": 50,
+          "found": 44
+        },
+        "Small": {
+          "rings": 49,
+          "found": 0
+        },
+        "Slow": {
+          "rings": 45,
+          "found": 37
+        }
+      },
+      "byPattern": {
+        "Circular flow": {
+          "rings": 48,
+          "found": 33
+        },
+        "Collector network": {
+          "rings": 24,
+          "found": 18
+        },
+        "Layered chain": {
+          "rings": 24,
+          "found": 12
+        },
+        "Repeating circle": {
+          "rings": 24,
+          "found": 11
+        },
+        "Split and rejoin": {
+          "rings": 24,
+          "found": 14
+        },
+        "Cash-out crew": {
+          "rings": 24,
+          "found": 12
+        },
+        "Fake trade": {
+          "rings": 24,
+          "found": 14
+        }
+      }
+    }
+  },
+  "banks": [
+    {
+      "seed": "rings-test-1",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Fast"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Small"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Slow"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Small"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Small"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Slow"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Fast"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Slow"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Slow"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Fast"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Slow"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 18,
+          "found": [
+            24,
+            3,
+            14,
+            26,
+            18,
+            2,
+            20,
+            12,
+            1,
+            30,
+            28,
+            16,
+            8
+          ],
+          "innocent": 3,
+          "unrelated": 1,
+          "members": 63,
+          "membersWithoutAlert": 16
+        },
+        "largeTransfers": {
+          "opened": 20,
+          "found": [
+            3,
+            24,
+            22,
+            2,
+            18,
+            26,
+            30,
+            12,
+            20,
+            28,
+            1,
+            8
+          ],
+          "innocent": 6,
+          "unrelated": 2,
+          "members": 57,
+          "membersWithoutAlert": 9
+        },
+        "joinedAlerts": {
+          "opened": 15,
+          "found": [
+            3,
+            24,
+            2,
+            18,
+            22,
+            26,
+            12,
+            20,
+            30,
+            1,
+            28,
+            8
+          ],
+          "innocent": 2,
+          "unrelated": 1,
+          "members": 51,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-2",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Small"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Slow"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Small"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Slow"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Small"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Fast"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Small"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Small"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Fast"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Slow"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 18,
+          "found": [
+            26,
+            1,
+            3,
+            16,
+            24,
+            8,
+            28,
+            18,
+            12,
+            0,
+            20,
+            30,
+            14,
+            22
+          ],
+          "innocent": 2,
+          "unrelated": 2,
+          "members": 63,
+          "membersWithoutAlert": 23
+        },
+        "largeTransfers": {
+          "opened": 20,
+          "found": [
+            16,
+            1,
+            3,
+            24,
+            0,
+            28,
+            30,
+            12,
+            20,
+            10
+          ],
+          "innocent": 5,
+          "unrelated": 5,
+          "members": 45,
+          "membersWithoutAlert": 5
+        },
+        "joinedAlerts": {
+          "opened": 14,
+          "found": [
+            1,
+            16,
+            24,
+            28,
+            0,
+            12,
+            20,
+            10,
+            30
+          ],
+          "innocent": 4,
+          "unrelated": 1,
+          "members": 39,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-3",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Fast"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Fast"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Slow"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Slow"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Fast"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Slow"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Small"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Small"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Fast"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Small"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 19,
+          "found": [
+            24,
+            1,
+            3,
+            10,
+            30,
+            18,
+            2,
+            14,
+            16,
+            26,
+            0,
+            12,
+            28,
+            22
+          ],
+          "innocent": 2,
+          "unrelated": 3,
+          "members": 71,
+          "membersWithoutAlert": 22
+        },
+        "largeTransfers": {
+          "opened": 20,
+          "found": [
+            3,
+            24,
+            1,
+            10,
+            20,
+            8,
+            18,
+            16,
+            0,
+            2,
+            12,
+            28
+          ],
+          "innocent": 6,
+          "unrelated": 2,
+          "members": 58,
+          "membersWithoutAlert": 9
+        },
+        "joinedAlerts": {
+          "opened": 17,
+          "found": [
+            1,
+            24,
+            3,
+            20,
+            10,
+            8,
+            0,
+            2,
+            16,
+            12,
+            28
+          ],
+          "innocent": 5,
+          "unrelated": 1,
+          "members": 46,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-4",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Fast"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Small"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Slow"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Slow"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Small"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Fast"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Small"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Small"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Fast"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Slow"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 18,
+          "found": [
+            18,
+            0,
+            26,
+            16,
+            10,
+            22,
+            20,
+            12,
+            2,
+            30,
+            24,
+            1,
+            14,
+            8,
+            28
+          ],
+          "innocent": 2,
+          "unrelated": 1,
+          "members": 66,
+          "membersWithoutAlert": 22
+        },
+        "largeTransfers": {
+          "opened": 20,
+          "found": [
+            0,
+            16,
+            10,
+            20,
+            2,
+            8,
+            1,
+            14,
+            24,
+            28,
+            30
+          ],
+          "innocent": 6,
+          "unrelated": 3,
+          "members": 47,
+          "membersWithoutAlert": 3
+        },
+        "joinedAlerts": {
+          "opened": 16,
+          "found": [
+            0,
+            16,
+            10,
+            20,
+            2,
+            8,
+            1,
+            14,
+            24,
+            30,
+            28
+          ],
+          "innocent": 4,
+          "unrelated": 1,
+          "members": 44,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-5",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Small"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Slow"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Fast"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Small"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Fast"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Fast"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Small"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Slow"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Slow"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Small"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 16,
+          "found": [
+            14,
+            20,
+            26,
+            1,
+            16,
+            30,
+            0,
+            28,
+            12,
+            3,
+            2,
+            24,
+            18,
+            22
+          ],
+          "innocent": 2,
+          "unrelated": 0,
+          "members": 66,
+          "membersWithoutAlert": 22
+        },
+        "largeTransfers": {
+          "opened": 18,
+          "found": [
+            14,
+            1,
+            20,
+            0,
+            10,
+            26,
+            28,
+            12,
+            2,
+            3,
+            24
+          ],
+          "innocent": 5,
+          "unrelated": 2,
+          "members": 56,
+          "membersWithoutAlert": 11
+        },
+        "joinedAlerts": {
+          "opened": 15,
+          "found": [
+            14,
+            1,
+            0,
+            10,
+            26,
+            28,
+            3,
+            2,
+            24,
+            18
+          ],
+          "innocent": 4,
+          "unrelated": 1,
+          "members": 43,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-6",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Fast"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Small"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Slow"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Small"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Fast"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Fast"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Slow"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Small"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Slow"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Small"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 19,
+          "found": [
+            24,
+            26,
+            20,
+            8,
+            14,
+            28,
+            12,
+            2,
+            18,
+            30,
+            16,
+            3,
+            1,
+            0
+          ],
+          "innocent": 5,
+          "unrelated": 0,
+          "members": 67,
+          "membersWithoutAlert": 20
+        },
+        "largeTransfers": {
+          "opened": 20,
+          "found": [
+            24,
+            20,
+            8,
+            22,
+            14,
+            28,
+            18,
+            3,
+            2,
+            1,
+            10
+          ],
+          "innocent": 6,
+          "unrelated": 3,
+          "members": 53,
+          "membersWithoutAlert": 6
+        },
+        "joinedAlerts": {
+          "opened": 16,
+          "found": [
+            24,
+            20,
+            22,
+            14,
+            8,
+            18,
+            3,
+            1,
+            10
+          ],
+          "innocent": 5,
+          "unrelated": 1,
+          "members": 40,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-7",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Fast"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Slow"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Small"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Fast"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Small"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Small"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Fast"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Small"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Fast"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Slow"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 17,
+          "found": [
+            18,
+            14,
+            16,
+            24,
+            2,
+            12,
+            28,
+            22,
+            10,
+            0,
+            3,
+            30,
+            26,
+            20
+          ],
+          "innocent": 3,
+          "unrelated": 0,
+          "members": 70,
+          "membersWithoutAlert": 22
+        },
+        "largeTransfers": {
+          "opened": 19,
+          "found": [
+            2,
+            12,
+            28,
+            22,
+            10,
+            0,
+            3,
+            30,
+            16,
+            8
+          ],
+          "innocent": 6,
+          "unrelated": 3,
+          "members": 52,
+          "membersWithoutAlert": 7
+        },
+        "joinedAlerts": {
+          "opened": 13,
+          "found": [
+            2,
+            12,
+            28,
+            0,
+            10,
+            22,
+            3
+          ],
+          "innocent": 4,
+          "unrelated": 2,
+          "members": 36,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-8",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Fast"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Small"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Slow"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Small"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Fast"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Fast"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Small"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Small"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Small"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Fast"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 18,
+          "found": [
+            2,
+            24,
+            18,
+            8,
+            20,
+            16,
+            12,
+            28,
+            3,
+            30,
+            0,
+            1,
+            14
+          ],
+          "innocent": 3,
+          "unrelated": 2,
+          "members": 66,
+          "membersWithoutAlert": 22
+        },
+        "largeTransfers": {
+          "opened": 20,
+          "found": [
+            2,
+            24,
+            8,
+            3,
+            20,
+            0,
+            18,
+            30,
+            1,
+            10,
+            14
+          ],
+          "innocent": 6,
+          "unrelated": 3,
+          "members": 51,
+          "membersWithoutAlert": 11
+        },
+        "joinedAlerts": {
+          "opened": 14,
+          "found": [
+            2,
+            24,
+            3,
+            8,
+            20,
+            0,
+            30,
+            10,
+            14
+          ],
+          "innocent": 3,
+          "unrelated": 2,
+          "members": 38,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-9",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Fast"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Small"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Fast"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Fast"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Slow"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Fast"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Slow"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Slow"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Slow"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Fast"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 19,
+          "found": [
+            14,
+            3,
+            2,
+            8,
+            16,
+            30,
+            26,
+            28,
+            18,
+            12,
+            0,
+            20,
+            1,
+            24
+          ],
+          "innocent": 4,
+          "unrelated": 1,
+          "members": 65,
+          "membersWithoutAlert": 11
+        },
+        "largeTransfers": {
+          "opened": 20,
+          "found": [
+            14,
+            3,
+            2,
+            8,
+            10,
+            16,
+            30,
+            26,
+            18,
+            22,
+            0,
+            24,
+            1,
+            20,
+            28
+          ],
+          "innocent": 4,
+          "unrelated": 1,
+          "members": 69,
+          "membersWithoutAlert": 7
+        },
+        "joinedAlerts": {
+          "opened": 19,
+          "found": [
+            14,
+            3,
+            2,
+            8,
+            10,
+            16,
+            30,
+            26,
+            22,
+            0,
+            1,
+            18,
+            20
+          ],
+          "innocent": 5,
+          "unrelated": 1,
+          "members": 55,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-10",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Small"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Fast"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Small"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Small"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Slow"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Fast"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Small"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Small"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Slow"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Small"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 20,
+          "found": [
+            24,
+            0,
+            10,
+            26,
+            16,
+            28,
+            12,
+            14,
+            30,
+            20,
+            18,
+            3,
+            22,
+            2
+          ],
+          "innocent": 4,
+          "unrelated": 2,
+          "members": 68,
+          "membersWithoutAlert": 30
+        },
+        "largeTransfers": {
+          "opened": 20,
+          "found": [
+            0,
+            28,
+            12,
+            3,
+            20,
+            26,
+            18,
+            1,
+            2,
+            8
+          ],
+          "innocent": 6,
+          "unrelated": 4,
+          "members": 42,
+          "membersWithoutAlert": 7
+        },
+        "joinedAlerts": {
+          "opened": 16,
+          "found": [
+            28,
+            12,
+            3,
+            20,
+            18,
+            1,
+            2,
+            8
+          ],
+          "innocent": 6,
+          "unrelated": 2,
+          "members": 29,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-11",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Fast"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Small"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Fast"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Small"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Fast"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Slow"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Small"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Slow"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Fast"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Small"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Slow"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 18,
+          "found": [
+            3,
+            30,
+            18,
+            14,
+            16,
+            26,
+            24,
+            10,
+            12,
+            22,
+            28,
+            2,
+            1
+          ],
+          "innocent": 3,
+          "unrelated": 2,
+          "members": 66,
+          "membersWithoutAlert": 34
+        },
+        "largeTransfers": {
+          "opened": 20,
+          "found": [
+            0,
+            30,
+            18,
+            14,
+            26,
+            10,
+            8,
+            24,
+            20,
+            2
+          ],
+          "innocent": 5,
+          "unrelated": 5,
+          "members": 50,
+          "membersWithoutAlert": 9
+        },
+        "joinedAlerts": {
+          "opened": 14,
+          "found": [
+            0,
+            30,
+            18,
+            14,
+            10,
+            8,
+            26,
+            20,
+            24
+          ],
+          "innocent": 5,
+          "unrelated": 0,
+          "members": 42,
+          "membersWithoutAlert": 0
+        }
+      }
+    },
+    {
+      "seed": "rings-test-12",
+      "rings": [
+        {
+          "position": 0,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 1,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 2,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 3,
+          "pattern": "Circular flow",
+          "version": "One lap"
+        },
+        {
+          "position": 8,
+          "pattern": "Collector network",
+          "version": "Slow"
+        },
+        {
+          "position": 10,
+          "pattern": "Collector network",
+          "version": "Small"
+        },
+        {
+          "position": 12,
+          "pattern": "Layered chain",
+          "version": "Small"
+        },
+        {
+          "position": 14,
+          "pattern": "Layered chain",
+          "version": "Fast"
+        },
+        {
+          "position": 16,
+          "pattern": "Repeating circle",
+          "version": "Slow"
+        },
+        {
+          "position": 18,
+          "pattern": "Repeating circle",
+          "version": "Small"
+        },
+        {
+          "position": 20,
+          "pattern": "Split and rejoin",
+          "version": "Small"
+        },
+        {
+          "position": 22,
+          "pattern": "Split and rejoin",
+          "version": "Fast"
+        },
+        {
+          "position": 24,
+          "pattern": "Cash-out crew",
+          "version": "Slow"
+        },
+        {
+          "position": 26,
+          "pattern": "Cash-out crew",
+          "version": "Small"
+        },
+        {
+          "position": 28,
+          "pattern": "Fake trade",
+          "version": "Fast"
+        },
+        {
+          "position": 30,
+          "pattern": "Fake trade",
+          "version": "Small"
+        }
+      ],
+      "results": {
+        "finder": {
+          "opened": 18,
+          "found": [
+            2,
+            0,
+            24,
+            3,
+            14,
+            22,
+            28,
+            1,
+            30,
+            12,
+            18,
+            16,
+            20,
+            26
+          ],
+          "innocent": 1,
+          "unrelated": 3,
+          "members": 76,
+          "membersWithoutAlert": 39
+        },
+        "largeTransfers": {
+          "opened": 20,
+          "found": [
+            0,
+            24,
+            22,
+            28,
+            14,
+            1,
+            16,
+            8
+          ],
+          "innocent": 6,
+          "unrelated": 6,
+          "members": 41,
+          "membersWithoutAlert": 11
+        },
+        "joinedAlerts": {
+          "opened": 14,
+          "found": [
+            0,
+            22,
+            28,
+            14,
+            16,
+            8
+          ],
+          "innocent": 5,
+          "unrelated": 3,
+          "members": 27,
+          "membersWithoutAlert": 0
+        }
+      }
+    }
+  ]
+}

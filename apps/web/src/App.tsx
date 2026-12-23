@@ -37,6 +37,7 @@ const ModelResultsPage = lazy(async () => ({
 const NetworkPage = lazy(async () => ({
   default: (await import('./pages/NetworkPage')).NetworkPage,
 }));
+const RingsPage = lazy(async () => ({ default: (await import('./pages/RingsPage')).RingsPage }));
 const RuleLabPage = lazy(async () => ({
   default: (await import('./pages/RuleLabPage')).RuleLabPage,
 }));
@@ -58,6 +59,7 @@ const PAGES: Record<PageKey, () => ReactNode> = {
   dashboard: () => <DashboardPage />,
   cases: () => <CasesPage />,
   network: () => <NetworkPage />,
+  rings: () => <RingsPage />,
   staffUsers: () => <StaffUsersPage />,
   system: () => <SystemPage />,
   rules: () => <RulesPage />,

@@ -84,7 +84,19 @@ export function restrictionRoutes(db: Db, tokens: TokenService): Router {
             .selectFrom('alerts')
             .select('id')
             .where('id', '=', body.alertId)
-            .where('customer_id', '=', account.customer_id)
+            // The customer the alert is about, or one who reported a payment in it.
+            .where((eb) =>
+              eb.or([
+                eb('customer_id', '=', account.customer_id),
+                eb.exists(
+                  eb
+                    .selectFrom('payment_reports')
+                    .select('payment_reports.id')
+                    .whereRef('payment_reports.alert_id', '=', 'alerts.id')
+                    .where('payment_reports.customer_id', '=', account.customer_id),
+                ),
+              ]),
+            )
             .executeTakeFirst();
           if (!alert) throw new AppError(404, 'NOT_FOUND', 'Related alert not found.');
         }

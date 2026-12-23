@@ -18,7 +18,7 @@ export function alertScore<T>(column: 'score' | 'percentile' | 'detail') {
       and s.feature_version = ${FEATURE_VERSION}
       and s.day in (
         select (t.posted_at at time zone 'Asia/Kolkata')::date
-        from alert_evaluations ae
+        from alert_evidence ae
         join evaluations e on e.id = ae.evaluation_id
         join transactions t on t.id = e.transaction_id
         where ae.alert_id = alerts.id

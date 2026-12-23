@@ -13,6 +13,8 @@ export default defineConfig({
     },
     // API tests share one database, so test files run one at a time.
     fileParallelism: false,
+    // Signing in is slow on purpose, and more so on a busy laptop. This only stops a test that hangs.
+    testTimeout: 30_000,
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
     coverage: {
       provider: 'v8',

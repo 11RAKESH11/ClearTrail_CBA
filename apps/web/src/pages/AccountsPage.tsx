@@ -185,7 +185,10 @@ export function AccountsPage() {
                         >
                           Balance
                         </Typography>
-                        <Box component="span" sx={{ overflowWrap: 'anywhere' }}>
+                        <Box
+                          component="span"
+                          sx={{ overflowWrap: 'anywhere', whiteSpace: { md: 'nowrap' } }}
+                        >
                           {formatPaise(account.balancePaise)}
                         </Box>
                       </TableCell>

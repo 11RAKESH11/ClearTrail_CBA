@@ -2,26 +2,34 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
+import { generateRingData, type LabelledGroup } from './ring-data';
 import { generateTrainingData } from './training-data';
 
-/** Writes one synthetic history file and one separate answer file. Never touches a database. */
+/**
+ * Writes one synthetic history file and one separate answer file. Never touches a database.
+ * Add --rings for a bank that also has fraud rings and innocent groups.
+ */
 const { values } = parseArgs({
   options: {
     seed: { type: 'string' },
     prefix: { type: 'string' },
-    customers: { type: 'string', default: '600' },
-    instances: { type: 'string', default: '12' },
+    rings: { type: 'boolean', default: false },
+    customers: { type: 'string' },
+    instances: { type: 'string' },
   },
 });
-const { prefix, ...config } = z
+const { prefix, rings, ...config } = z
   .object({
     seed: z.string().min(1).max(100),
     prefix: z.string().min(1),
-    customers: z.coerce.number().int().max(3_000),
-    instances: z.coerce.number().int().min(1).max(60),
+    rings: z.boolean(),
+    customers: z.coerce.number().int().max(3_000).optional(),
+    instances: z.coerce.number().int().min(1).max(60).optional(),
   })
   .parse(values);
-const { customers, transactions, labels } = generateTrainingData(config);
+const { customers, transactions, labels } = rings
+  ? generateRingData(config)
+  : generateTrainingData(config);
 
 await mkdir(dirname(prefix), { recursive: true });
 const historyFile = `${prefix}.history.json`;
@@ -50,11 +58,16 @@ try {
   await unlink(historyFile);
   throw error;
 }
+const groups = 'groups' in labels ? (labels.groups as LabelledGroup[]) : undefined;
 console.log(
   JSON.stringify({
     customers: customers.length,
     transactions: transactions.length,
     suspicious: labels.scenarios.length,
     lookAlikes: labels.lookAlikes.length,
+    ...(groups && {
+      rings: groups.filter(({ ring }) => ring).length,
+      innocentGroups: groups.filter(({ ring }) => !ring).length,
+    }),
   }),
 );

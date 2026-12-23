@@ -1,8 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/AuthProvider';
-import { jsonResponse, renderApp } from '../test/render';
+import { jsonResponse, mockApi, renderApp } from '../test/render';
 import { HistoryPage } from './HistoryPage';
 
 function SignedInHistory() {
@@ -111,4 +111,93 @@ it('sends history filters and downloads the dated CSV using the authenticated cl
     '/api/v1/accounts/a1/statement?from=2026-12-03&to=2026-12-03',
     expect.objectContaining({ headers: { Authorization: 'Bearer signed-in-token' } }),
   );
+});
+
+it('shows what came back from a payment, and which payment a refund belongs to', async () => {
+  const bank = (accountNumber: string) => ({ label: 'Demo Bank account', accountNumber });
+  const common = { purposeCode: null, reference: null, canReport: false };
+  const payment = {
+    ...common,
+    id: 'payment',
+    type: 'TRANSFER',
+    amountPaise: 7_500_000,
+    postedAt: '2026-12-23T11:31:00Z',
+    direction: 'DEBIT',
+    balanceAfterPaise: 3_125_000,
+    source: bank('•••• 0002'),
+    target: { label: 'Rahul Verma', accountNumber: '•••• 0010' },
+    report: { reason: 'NOT_ME', reportedAt: '2026-12-23T13:25:00Z' },
+    refund: { id: 'back', amountPaise: 5_000_000, postedAt: '2026-12-23T14:05:00Z' },
+    refundOf: null,
+  };
+  const back = {
+    ...common,
+    id: 'back',
+    type: 'REFUND',
+    amountPaise: 5_000_000,
+    postedAt: '2026-12-23T14:05:00Z',
+    direction: 'CREDIT',
+    balanceAfterPaise: 8_125_000,
+    source: bank('•••• 0010'),
+    target: bank('•••• 0002'),
+    report: null,
+    refund: null,
+    refundOf: { id: 'payment', amountPaise: 7_500_000, postedAt: '2026-12-23T11:31:00Z' },
+  };
+  const { fetchMock } = mockApi({
+    'POST /auth/refresh': () =>
+      jsonResponse(200, {
+        accessToken: 'token',
+        expiresIn: 900,
+        user: {
+          id: 'asha',
+          fullName: 'Asha Rao',
+          email: 'asha@demobank.test',
+          role: 'CUSTOMER',
+          mustChangePassword: false,
+        },
+      }),
+    'GET /accounts': () =>
+      jsonResponse(200, {
+        accounts: [
+          {
+            id: 'a1',
+            type: 'SAVINGS',
+            number: '100000000002',
+            closedAt: null,
+            balancePaise: 8_125_000,
+            restriction: 'NONE',
+          },
+        ],
+      }),
+    'GET /accounts/a1/transactions': () => jsonResponse(200, { items: [back, payment], total: 2 }),
+    'GET /transactions/payment': () => jsonResponse(200, payment),
+    'GET /transactions/back': () => jsonResponse(200, back),
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  renderApp(<SignedInHistory />, '/history');
+  const user = userEvent.setup();
+
+  const table = within(await screen.findByRole('table', { name: 'Account transactions' }));
+  const rows = table.getAllByRole('row').slice(1);
+  expect(rows.map((row) => within(row).getAllByRole('cell')[1]!.textContent)).toEqual([
+    'Refund',
+    'TransferPartly refunded',
+  ]);
+  expect(rows[0]).toHaveTextContent('Demo Bank account · •••• 0010');
+  expect(rows[0]).toHaveTextContent('₹50,000.00');
+
+  await user.click(screen.getByRole('button', { name: 'View transaction payment' }));
+  expect(
+    await screen.findByText('₹50,000.00 was refunded on 23 Dec 2026, 7:35 pm IST.'),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText('You reported this payment on 23 Dec 2026, 6:55 pm IST.'),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+
+  await user.click(await screen.findByRole('button', { name: 'View transaction back' }));
+  expect(
+    await screen.findByText('Refund of the payment of ₹75,000.00 made on 23 Dec 2026, 5:01 pm IST'),
+  ).toBeInTheDocument();
 });

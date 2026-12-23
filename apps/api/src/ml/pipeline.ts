@@ -6,6 +6,8 @@ import { buildDailyFeatures, FEATURE_VERSION, isoDay } from './daily-features';
 import { featureColumns } from './feature-columns';
 import { UnusualActivityModel, type Facts } from './model';
 import { MODEL_VERSION } from './model-version';
+import { RING_FINDER_VERSION } from './ring-finder';
+import { saveRings } from './saved-rings';
 
 /** Any fixed number works, as long as nothing else in the database uses it. */
 const PIPELINE_LOCK = 7_314_001;
@@ -18,6 +20,7 @@ export interface PipelineResult {
   postingsRead: number;
   rowsWritten: number;
   rowsScored: number;
+  ringsFound: number;
   checks: PipelineCheck[];
 }
 
@@ -31,7 +34,8 @@ export class DataQualityError extends Error {
 
 /**
  * Reads posted transactions, calculates daily facts per customer, checks them against the bank's
- * own balances, saves them and scores each new row. By default only customers with new postings are read again.
+ * own balances, saves them and scores each new row. By default only customers with new postings are
+ * read again. Then it looks for fraud rings, which needs every payment.
  *
  * The work is one database transaction: either every row is saved or none is. The run itself is
  * recorded separately, so failed runs stay visible.
@@ -70,6 +74,8 @@ export async function runPipeline(db: Db, { full = false } = {}): Promise<Pipeli
             postings_read: result.postingsRead,
             rows_written: result.rowsWritten,
             rows_scored: result.rowsScored,
+            finder_version: RING_FINDER_VERSION,
+            rings_found: result.ringsFound,
             checks: JSON.stringify(result.checks),
             finished_at: sql`clock_timestamp()`,
           })
@@ -94,6 +100,16 @@ export async function runPipeline(db: Db, { full = false } = {}): Promise<Pipeli
     }
   });
 }
+
+/** Both sides of every refund. They change balances, but are nobody's own activity. */
+const refundEntries = sql`
+  select accounts.customer_id, refund.posted_at,
+    case entry.direction when 'CREDIT' then entry.amount_paise else -entry.amount_paise end as paise
+  from transactions refund
+  join ledger_entries entry on entry.transaction_id = refund.id
+  join accounts on accounts.id = entry.account_id
+  where refund.refund_of is not null
+`;
 
 async function refreshFeatures(trx: DbTransaction, runId: string, full: boolean) {
   if (full) {
@@ -122,6 +138,10 @@ async function refreshFeatures(trx: DbTransaction, runId: string, full: boolean)
     order by c.id
   `.execute(trx);
 
+  const { rows: refunds } = await sql<{ customerId: string; postedAt: Date; paise: number }>`
+    select customer_id as "customerId", posted_at as "postedAt", paise
+    from (${refundEntries}) entries`.execute(trx);
+
   const problems = { gaps: 0, future: 0, notNumbers: 0 };
   const now = Date.now();
   let postingsRead = 0;
@@ -145,6 +165,9 @@ async function refreshFeatures(trx: DbTransaction, runId: string, full: boolean)
     const rows = buildDailyFeatures(history, {
       declaredMonthlyTurnoverPaise: customer.declared,
       accountOpenedAtMs: customer.openedAt.getTime(),
+      refunds: refunds
+        .filter(({ customerId }) => customerId === customer.id)
+        .map(({ postedAt, paise }) => ({ postedAtMs: postedAt.getTime(), paise })),
     })
       .filter((row) => row.day >= firstNew)
       .map((row) => ({
@@ -187,14 +210,19 @@ async function refreshFeatures(trx: DbTransaction, runId: string, full: boolean)
       select customer_id, sum(balance_paise) as balance
       from accounts where customer_id is not null
       group by customer_id
+    ), refunded as (
+      select customer_id, sum(paise) as net from (${refundEntries}) entries group by customer_id
     )
     select
-      count(*) filter (where saved.net is distinct from held.balance) as balances,
+      count(*) filter (
+        where saved.net + coalesce(refunded.net, 0) is distinct from held.balance
+      ) as balances,
       count(*) filter (where saved.postings is distinct from c.transaction_seq) as postings,
       count(*) filter (where saved.customer_id is null) as missing
     from customers c
     left join saved on saved.customer_id = c.id
     left join held on held.customer_id = c.id
+    left join refunded on refunded.customer_id = c.id
     where c.transaction_seq > 0
   `.execute(trx);
   const total = totals[0]!;
@@ -214,12 +242,20 @@ async function refreshFeatures(trx: DbTransaction, runId: string, full: boolean)
     check(
       'balances_match',
       total.balances,
-      'Money in minus money out equals the account balances.',
+      'Money in minus money out, with refunds, equals the account balances.',
     ),
   ];
   if (checks.some((item) => !item.passed)) throw new DataQualityError(checks);
   const rowsScored = await scoreNewRows(trx, runId);
-  return { customersRead: customers.length, postingsRead, rowsWritten, rowsScored, checks };
+  const ringsFound = await saveRings(trx, runId);
+  return {
+    customersRead: customers.length,
+    postingsRead,
+    rowsWritten,
+    rowsScored,
+    ringsFound,
+    checks,
+  };
 }
 
 /** Scores every saved row that has no score from the current model. */
@@ -262,7 +298,10 @@ async function scoreNewRows(trx: DbTransaction, runId: string) {
   return rows.length;
 }
 
-/** True when there are postings or saved rows the pipeline has not handled yet. */
+/**
+ * True when there are postings or saved rows the pipeline has not handled yet, or this version of
+ * the ring finder has never run.
+ */
 export async function hasNewWork(db: Db): Promise<boolean> {
   const { rows } = await sql<{ waiting: boolean }>`
     select exists (
@@ -278,6 +317,9 @@ export async function hasNewWork(db: Db): Promise<boolean> {
         where s.customer_id = f.customer_id and s.day = f.day
           and s.model_version = ${MODEL_VERSION}
       )
+    ) or not exists (
+      select 1 from pipeline_runs
+      where status = 'SUCCEEDED' and finder_version = ${RING_FINDER_VERSION}
     ) as waiting`.execute(db);
   return rows[0]!.waiting;
 }

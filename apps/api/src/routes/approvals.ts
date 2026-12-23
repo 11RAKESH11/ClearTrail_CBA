@@ -7,8 +7,10 @@ import type { TokenService } from '../auth/tokens';
 import type { Db } from '../db/database';
 import { AppError } from '../http/errors';
 import { parse, requestIdOf, uuidParam } from '../http/validate';
+import { reportedPayments } from '../monitoring/payment-reports';
 import { applyRiskOverride } from '../monitoring/risk';
 import { applyCaseClosureDecision, lockCaseClosure } from './cases';
+import { decideRefund, lockRefundRequest } from './refunds';
 import { lockCustomerAccount, lockRestrictionCase, restrictionStates } from './restrictions';
 import { decideRuleActivation, lockRuleActivation } from './rules';
 
@@ -18,6 +20,7 @@ const kinds = [
   'CASE_CLOSURE',
   'RULE_ACTIVATION',
   'RISK_OVERRIDE',
+  'PAYMENT_REFUND',
 ] as const;
 const statuses = ['PENDING', 'APPROVED', 'RETURNED', 'CANCELLED'] as const;
 export const alertDispositions = ['FALSE_POSITIVE', 'INCONCLUSIVE'] as const;
@@ -93,7 +96,19 @@ export function approvalRoutes(db: Db, tokens: TokenService): Router {
         .execute(),
       base.select((eb) => eb.fn.countAll<number>().as('total')).executeTakeFirstOrThrow(),
     ]);
-    res.json({ items, total });
+    // A refund moves money, so whoever decides sees the payment and both sides of it.
+    const reports = await reportedPayments(db, {
+      paymentIds: items
+        .filter(({ kind }) => kind === 'PAYMENT_REFUND')
+        .map(({ resourceId }) => resourceId),
+    });
+    res.json({
+      items: items.map((item) => ({
+        ...item,
+        report: reports.find(({ payment }) => payment.id === item.resourceId) ?? null,
+      })),
+      total,
+    });
   });
 
   router.post('/:id/decision', async (req, res) => {
@@ -147,6 +162,12 @@ export function approvalRoutes(db: Db, tokens: TokenService): Router {
             .forUpdate()
             .executeTakeFirst();
           return { kind: seed.kind, alert } as const;
+        }
+        if (seed.kind === 'PAYMENT_REFUND') {
+          return {
+            kind: seed.kind,
+            refund: await lockRefundRequest(trx, seed.resource_id, seed.payload),
+          } as const;
         }
         const customer = await trx
           .selectFrom('customers')
@@ -224,6 +245,14 @@ export function approvalRoutes(db: Db, tokens: TokenService): Router {
             requestId,
           });
         }
+      } else if (target.kind === 'PAYMENT_REFUND') {
+        await decideRefund(trx, target.refund, request.payload, {
+          approves,
+          approvalId: id,
+          requestedBy: seed.requested_by,
+          deciderId: auth.userId,
+          requestId,
+        });
       } else {
         const payload = dispositionPayload.parse(request.payload);
         if (

@@ -60,7 +60,7 @@ describe('staff users page', () => {
       fullName: 'Meera Iyer',
       role: 'INVESTIGATOR',
     });
-  }, 10_000);
+  });
 
   it('confirms before disabling and shows a server refusal', async () => {
     const { fetchMock } = mockApi({

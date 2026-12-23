@@ -2,6 +2,7 @@ import type {
   BankCode,
   CustomerRiskFactor,
   OccupationCode,
+  PaymentReportReason,
   Role,
   RuleVersion,
   TransactionReceipt,
@@ -51,6 +52,8 @@ export interface UsersTable {
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
   version: Generated<number>;
+  /** The newest audit chain position this person has seen in the list of alert updates. */
+  alerts_seen_position: Generated<number>;
 }
 
 export interface SessionsTable {
@@ -112,7 +115,7 @@ export interface BeneficiariesTable {
 export interface TransactionsTable {
   id: Generated<string>;
   type: TransactionType;
-  channel: 'ONLINE' | 'CASH' | 'PAYROLL';
+  channel: 'ONLINE' | 'CASH' | 'PAYROLL' | 'BANK';
   status: Generated<'POSTED'>;
   amount_paise: number;
   source_account_id: string;
@@ -124,6 +127,8 @@ export interface TransactionsTable {
   external_bank_code: Nullable<BankCode>;
   external_account_number: Nullable<string>;
   posted_at: Generated<Date>;
+  /** The payment that this one gives back. Set for refunds only. */
+  refund_of: Nullable<string>;
 }
 
 export interface LedgerEntriesTable {
@@ -248,6 +253,19 @@ export interface AlertEvaluationsTable {
   evaluation_id: string;
 }
 
+export interface PaymentReportsTable {
+  id: Generated<string>;
+  transaction_id: string;
+  /** The customer who sent the payment and reported it. */
+  customer_id: string;
+  alert_id: string;
+  reason: PaymentReportReason;
+  note: Nullable<string>;
+  /** How many of their own accounts the customer locked with this report. */
+  accounts_locked: number;
+  created_at: Generated<Date>;
+}
+
 export interface ApprovalsTable {
   id: Generated<string>;
   kind:
@@ -255,7 +273,8 @@ export interface ApprovalsTable {
     | 'ACCOUNT_RESTRICTION'
     | 'CASE_CLOSURE'
     | 'RULE_ACTIVATION'
-    | 'RISK_OVERRIDE';
+    | 'RISK_OVERRIDE'
+    | 'PAYMENT_REFUND';
   resource_id: string;
   requested_by: string;
   decided_by: Nullable<string>;
@@ -354,6 +373,9 @@ export interface PipelineRunsTable {
   rows_written: Generated<number>;
   rows_scored: Generated<number>;
   checks: ColumnType<PipelineCheck[], string | undefined, string>;
+  /** Empty when the run did not look for rings. */
+  finder_version: Nullable<string>;
+  rings_found: Generated<number>;
   error: Nullable<string>;
   started_at: Generated<Date>;
   finished_at: Nullable<Date>;
@@ -400,6 +422,52 @@ export interface AnomalyScoresTable {
   created_at: Generated<Date>;
 }
 
+/** A possible fraud ring. The finder keeps it up to date, and nobody else changes it. */
+export interface RingsTable {
+  id: Generated<string>;
+  finder_version: string;
+  run_id: string;
+  strength: number;
+  /** Payments between the members, and what they add up to. */
+  payments: number;
+  moved_paise: number;
+  started_at: Date;
+  ended_at: Date;
+  /** Set when a later payment tied this ring to a larger one, which now holds its members. */
+  merged_into: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+  version: Generated<number>;
+}
+
+export interface RingMembersTable {
+  ring_id: string;
+  customer_id: string;
+  /** The order in which the money reached them. */
+  position: number;
+}
+
+export interface RingHandoversTable {
+  ring_id: string;
+  trail: number;
+  step: number;
+  customer_id: string;
+  received_id: string;
+  passed_on_id: string;
+  evidence: number;
+}
+
+export interface RingReviewsTable {
+  id: Generated<string>;
+  ring_id: string;
+  reviewer_id: string;
+  outcome: 'SUSPICIOUS_SIMULATED' | 'NOT_SUSPICIOUS' | 'INCONCLUSIVE';
+  reason: string;
+  /** The payments the reviewer looked at. A ring with any other payment needs a new review. */
+  payment_ids: string[];
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -417,6 +485,9 @@ export interface Database {
   evaluation_results: EvaluationResultsTable;
   alerts: AlertsTable;
   alert_evaluations: AlertEvaluationsTable;
+  /** A view. Holds the evaluations above, and those of payments reported in an alert. */
+  alert_evidence: AlertEvaluationsTable;
+  payment_reports: PaymentReportsTable;
   approvals: ApprovalsTable;
   cases: CasesTable;
   case_alerts: CaseAlertsTable;
@@ -428,6 +499,10 @@ export interface Database {
   pipeline_runs: PipelineRunsTable;
   customer_daily_features: CustomerDailyFeaturesTable;
   anomaly_scores: AnomalyScoresTable;
+  rings: RingsTable;
+  ring_members: RingMembersTable;
+  ring_handovers: RingHandoversTable;
+  ring_reviews: RingReviewsTable;
   audit_log: AuditLogTable;
 }
 

@@ -9,18 +9,22 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import { RING_STRENGTHS } from '../api/rings';
 import { PageHeader, Section, StatusChip, TwoColumns } from '../components/Page';
 import {
   CONFIRMATION,
   FIRST_TEST,
   METHOD_NAMES,
   PATTERNS_FOUND,
+  RING_METHOD_NAMES,
+  RING_TEST,
   type Method,
   type ModelTest,
 } from '../modelResults';
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 const methods = Object.keys(METHOD_NAMES) as Method[];
+const ringMethods = Object.keys(RING_METHOD_NAMES) as (keyof typeof RING_METHOD_NAMES)[];
 
 function Share({ value }: { value: number }) {
   return (
@@ -98,7 +102,7 @@ export function ModelResultsPage() {
     <Stack spacing={2.5}>
       <PageHeader
         title="Model results"
-        description="How the ML score was tested, including the model that failed."
+        description="How the ML score and the fraud ring finder were tested, including the model that failed."
       />
       <TwoColumns
         main={
@@ -143,6 +147,82 @@ export function ModelResultsPage() {
                 </Table>
               </TableContainer>
             </Section>
+            <Section
+              flush
+              title="Fraud ring finder"
+              description={`${RING_TEST.banks} new simulated banks with ${RING_TEST.rings} hidden rings. Each method’s best groups were opened, up to four at each of five reviews. The finder is used in the app.`}
+              action={
+                <StatusChip
+                  label={RING_TEST.passed ? 'Passed' : 'Did not pass'}
+                  tone={RING_TEST.passed ? 'success' : 'danger'}
+                />
+              }
+            >
+              <TableContainer>
+                <Table size="small" aria-label="Fraud ring finder">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Method</TableCell>
+                      <TableCell>Rings found</TableCell>
+                      <TableCell>Opened groups that were no ring</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {ringMethods.map((method) => {
+                      const { found, opened, wrong } = RING_TEST.methods[method];
+                      const tested = method === 'finder';
+                      return (
+                        <TableRow key={method} sx={tested ? { bgcolor: '#f5f7ff' } : undefined}>
+                          <TableCell
+                            component="th"
+                            scope="row"
+                            sx={{ fontWeight: tested ? 600 : 400 }}
+                          >
+                            {RING_METHOD_NAMES[method]}
+                          </TableCell>
+                          <TableCell>
+                            <Share value={found / RING_TEST.rings} />
+                          </TableCell>
+                          <TableCell>
+                            {wrong} of {opened}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Section>
+            <Section
+              flush
+              title="What the strength of a ring means"
+              description="Practice banks. How many of the groups found at each strength were real rings."
+            >
+              <TableContainer>
+                <Table size="small" aria-label="What the strength of a ring means">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Strength</TableCell>
+                      <TableCell align="right">Groups</TableCell>
+                      <TableCell>Real rings</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {RING_STRENGTHS.map(({ label, groups, rings }) => (
+                      <TableRow key={label}>
+                        <TableCell component="th" scope="row">
+                          {label}
+                        </TableCell>
+                        <TableCell align="right">{groups}</TableCell>
+                        <TableCell>
+                          <Share value={rings / groups} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Section>
           </>
         }
         aside={
@@ -152,6 +232,14 @@ export function ModelResultsPage() {
                 <li>It shows how unusual a customer’s day was.</li>
                 <li>Investigators can sort the alert queue by it.</li>
                 <li>It never creates an alert, changes a rule score or restricts an account.</li>
+              </Stack>
+            </Section>
+            <Section title="How the ring finder is used">
+              <Stack component="ul" spacing={1} sx={{ m: 0, pl: 2.5 }}>
+                <li>It lists groups of customers who seem to pass the same money along.</li>
+                <li>Investigators review each group and can pin it to a case.</li>
+                <li>It uses fixed calculations on payments. It is not a trained model.</li>
+                <li>It never creates an alert, changes a score or restricts an account.</li>
               </Stack>
             </Section>
             <Section title="How it was tested">
@@ -173,6 +261,11 @@ export function ModelResultsPage() {
                 <li>Isolation Forest passed on the second attempt, after another model failed.</li>
                 <li>About 6 of its top 20 customers were innocent people who looked suspicious.</li>
                 <li>It is weak on Profile mismatch and Fan-in, so the rules must cover those.</li>
+                <li>
+                  The ring finder missed about half of the rings where many people pay one person,
+                  and a third of the slow rings.
+                </li>
+                <li>About one in four groups it showed was not a ring.</li>
               </Stack>
             </Section>
           </>

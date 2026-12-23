@@ -77,13 +77,19 @@ async function toError(res: Response): Promise<ApiError> {
   );
 }
 
+const renew = () => fetch('/api/v1/auth/refresh', { method: 'POST', credentials: 'same-origin' });
+
+/** Lets the open windows of one browser take turns, so each one sends the newest cookie. */
+const renewInTurn = async () =>
+  'locks' in navigator ? await navigator.locks.request('cleartrail-refresh', renew) : renew();
+
 /**
  * Exchanges the refresh cookie for a new access token. Concurrent callers share one request,
  * because sending the same refresh token twice would be treated as theft and end the session.
  */
 export function refreshSession(): Promise<SessionResponse | null> {
   if (signingOut) return Promise.resolve(null);
-  refreshing ??= fetch('/api/v1/auth/refresh', { method: 'POST', credentials: 'same-origin' })
+  refreshing ??= renewInTurn()
     .then(async (res) => (res.ok ? ((await res.json()) as SessionResponse) : null))
     .catch(() => null)
     .then((session) => {

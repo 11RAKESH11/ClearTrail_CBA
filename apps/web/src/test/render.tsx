@@ -7,7 +7,9 @@ import { AuthProvider } from '../auth/AuthProvider';
 import { theme } from '../theme';
 
 export function renderApp(ui: ReactElement, path = '/') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+  });
   return render(
     <ThemeProvider theme={theme}>
       <QueryClientProvider client={client}>

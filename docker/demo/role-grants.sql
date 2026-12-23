@@ -11,14 +11,16 @@ grant select on
   idempotency_keys, outbox_tasks, audit_log, aml_rules, aml_rule_versions,
   customer_risk_history, evaluations, evaluation_results, alerts, alert_evaluations,
   approvals, cases, case_alerts, case_events, evidence_items, backtest_runs, backtest_hits, coverage_runs,
-  anomaly_scores
+  anomaly_scores, pipeline_runs, rings, ring_members, ring_handovers, ring_reviews,
+  payment_reports, alert_evidence
 to cleartrail_app;
 
 grant insert on
   users, sessions, customers, accounts, beneficiaries, transactions, ledger_entries,
   idempotency_keys, outbox_tasks, aml_rule_versions, customer_risk_history,
   evaluations, evaluation_results, alerts, alert_evaluations, approvals,
-  cases, case_alerts, case_events, evidence_items, backtest_runs, backtest_hits
+  cases, case_alerts, case_events, evidence_items, backtest_runs, backtest_hits, ring_reviews,
+  payment_reports
 to cleartrail_app;
 
 grant insert (actor_id, action, resource_type, resource_id, metadata, request_id)
@@ -29,5 +31,5 @@ grant update on users, sessions, customers, accounts, idempotency_keys, outbox_t
   alerts, approvals, cases, backtest_runs to cleartrail_app;
 grant update (status, approver_id) on aml_rule_versions to cleartrail_app;
 -- PostgreSQL row locks require UPDATE on at least one column.
-grant update (id) on aml_rules, beneficiaries to cleartrail_app;
+grant update (id) on aml_rules, beneficiaries, rings to cleartrail_app;
 grant delete on beneficiaries to cleartrail_app;

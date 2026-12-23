@@ -37,7 +37,7 @@ Reviewed against the submitted [ClearTrail PRD](ClearTrail_PRD.md). The matrix c
 | FR-CASE-004 | Eligible alerts for one customer can form a case. A supervisor can group alerts with one assigned investigator, who retains ownership. [Case tests](../apps/api/test/cases.test.ts) |
 | FR-CASE-005 | Cases keep append-only notes and hashed transaction, evaluation and network snapshots. [Case tests](../apps/api/test/cases.test.ts) |
 | FR-CASE-006 | An independent supervisor decides closure. Approval applies the outcome to attached alerts and updates customer risk. [Case tests](../apps/api/test/cases.test.ts) |
-| FR-CASE-007 | A restriction changes only after independent approval. Subsequent postings enforce the approved state. [Alert tests](../apps/api/test/alerts.test.ts) |
+| FR-CASE-007 | A restriction changes only after independent approval. Customers can lock their own accounts while [reporting a payment](fraud-reports.md), and lifting that lock needs approval. Subsequent postings enforce the approved state. [Alert tests](../apps/api/test/alerts.test.ts) |
 | FR-CASE-008 | The downloadable case report includes the simulation label, decisions, evidence hashes and timeline. [Case tests](../apps/api/test/cases.test.ts) |
 | FR-NET-001 | The bounded fund-flow graph and table show masked accounts, totals and persisted cycle paths. [Network tests](../apps/api/test/network.test.ts) |
 | FR-LAB-001 | The worker compares draft and active versions and stores only the run and its differences. Rule activation requires completed backtest evidence. [Audit and backtest tests](../apps/api/test/audit-backtest.test.ts) and [rule tests](../apps/api/test/rules-replay.test.ts) |
@@ -114,4 +114,4 @@ Average noise is within the provisional 5% ceiling, but one of the six seeds exc
 | NFR-10 | Five-person unaided usability trial remains open. |
 | NFR-14 and NFR-16 | HTTPS startup and restoration into a new database were exercised. [Deployment](deployment.md) |
 
-The PRD assigns staff TOTP, notifications, shadow rules, PDF export, fraud sequence signals and compensating reversals to optional or future scope. The core case report is downloadable HTML. The submitted version defines no reversal API.
+The PRD assigns staff TOTP, notifications, shadow rules, PDF export, fraud sequence signals and compensating reversals to optional or future scope. The core case report is downloadable HTML. The submitted version defines no reversal API. Two of these have been added since: notifications as [live alerts](live-alerts.md), and reversals in one case, the [refund of a reported payment](fraud-reports.md).

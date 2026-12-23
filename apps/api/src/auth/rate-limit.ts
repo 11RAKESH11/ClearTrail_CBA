@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { AppError } from '../http/errors';
 
 /** In-memory sliding-window limiter. Counts reset on restart and apply per API instance. */
@@ -30,9 +30,12 @@ export class SlidingWindowLimiter {
   }
 }
 
-export function limitByIp(limiter: SlidingWindowLimiter): RequestHandler {
+export function limitBy(
+  limiter: SlidingWindowLimiter,
+  keyOf: (req: Request) => string,
+): RequestHandler {
   return (req, res, next) => {
-    const wait = limiter.hit(req.ip ?? 'unknown');
+    const wait = limiter.hit(keyOf(req));
     if (wait > 0) {
       res.setHeader('Retry-After', String(wait));
       throw new AppError(429, 'RATE_LIMITED', 'Too many attempts. Please wait and try again.');
@@ -40,3 +43,6 @@ export function limitByIp(limiter: SlidingWindowLimiter): RequestHandler {
     next();
   };
 }
+
+export const limitByIp = (limiter: SlidingWindowLimiter) =>
+  limitBy(limiter, (req) => req.ip ?? 'unknown');

@@ -63,13 +63,17 @@ describe('approved model', () => {
   });
 });
 
-it('is never imported by the rules, posting or approval code', () => {
+it('stays out of the rules, posting and approval code, and so does the ring finder', () => {
   const src = new URL('../src/', import.meta.url);
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
     .map((name) => name.replaceAll('\\', '/'))
     .filter((name) => name.endsWith('.ts') && !/^(ml|demo|db)\//.test(name));
-  const readers = files.filter((name) =>
-    /anomaly_scores|\/ml\//.test(readFileSync(new URL(name, src), 'utf8')),
-  );
-  expect(readers).toEqual(['routes/alerts.ts']);
+  const using = (pattern: RegExp) =>
+    files.filter((name) => pattern.test(readFileSync(new URL(name, src), 'utf8')));
+  // A score is shown beside its alert. A ring has its own page, and a case can keep it as evidence.
+  expect(using(/anomaly_scores|\/ml\/(?!saved-rings)/)).toEqual(['routes/alerts.ts']);
+  expect(using(/\bring_\w+|'rings'|\/ml\/saved-rings/)).toEqual([
+    'routes/cases.ts',
+    'routes/rings.ts',
+  ]);
 });

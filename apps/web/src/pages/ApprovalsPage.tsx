@@ -1,3 +1,4 @@
+import { formatPaise, PAYMENT_REPORT_STATEMENTS } from '@cleartrail/core';
 import {
   Alert,
   Box,
@@ -32,6 +33,7 @@ import {
 } from '../api/alerts';
 import { APPROVAL_KINDS, type ApprovalKind } from '../api/approvals';
 import { api, ApiError } from '../api/client';
+import type { ReportedPayment } from '../api/paymentReports';
 import { parameterLabel, parameterValue } from '../api/ruleParameters';
 import { useUser } from '../auth/AuthProvider';
 import { EmptyState, PageHeader, StatusChip, StatusTabs } from '../components/Page';
@@ -58,6 +60,8 @@ interface Approval {
   createdAt: string;
   decidedAt: string | null;
   payload: Record<string, unknown>;
+  /** What the customer reported. Set for refunds only. */
+  report: ReportedPayment | null;
 }
 
 const statusTones = {
@@ -139,6 +143,60 @@ function RuleComparison({ before, target }: { before: unknown; target: unknown }
   );
 }
 
+/** Links to the alert and the case that a request was made from. */
+function RelatedLinks({ payload: { alertId, caseId } }: { payload: Approval['payload'] }) {
+  return (
+    <>
+      {typeof alertId === 'string' && (
+        <>
+          {' · '}
+          <MuiLink component={Link} to={`/alerts?alertId=${alertId}`}>
+            View alert
+          </MuiLink>
+        </>
+      )}
+      {typeof caseId === 'string' && (
+        <>
+          {' · '}
+          <MuiLink component={Link} to={`/cases?caseId=${caseId}`}>
+            View case
+          </MuiLink>
+        </>
+      )}
+    </>
+  );
+}
+
+/** A refund moves money, so this shows both sides of it and what the customer said. */
+function RefundTarget({ item: { payload, report, status } }: { item: Approval }) {
+  const account = report?.receiver.account;
+  return (
+    <Stack spacing={0.5}>
+      <Typography>
+        {formatPaise(Number(payload.amountPaise))}
+        {account &&
+          ` from ${account.holder.name} ${account.number} to ${report.sender.name} ${report.payment.fromAccount}`}
+        <RelatedLinks payload={payload} />
+      </Typography>
+      {account && (
+        <Typography variant="body2">
+          The payment: {formatPaise(report.payment.amountPaise)} on{' '}
+          {istDate.format(new Date(report.payment.postedAt))} IST. {report.sender.name} says “
+          {PAYMENT_REPORT_STATEMENTS[report.reason]}”.
+        </Typography>
+      )}
+      {account && status === 'PENDING' && (
+        <Typography variant="body2">
+          Left in {account.holder.name}’s account: {formatPaise(account.balancePaise)} ·{' '}
+          {RESTRICTION_STATES[account.restriction]}
+          {account.otherReports > 0 &&
+            ` · Other reported payments into this account: ${account.otherReports}`}
+        </Typography>
+      )}
+    </Stack>
+  );
+}
+
 function ApprovalTarget({ item }: { item: Approval }) {
   switch (item.kind) {
     case 'ALERT_DISPOSITION':
@@ -156,24 +214,11 @@ function ApprovalTarget({ item }: { item: Approval }) {
           {item.accountNumber && `Account ${item.accountNumber} · `}
           {RESTRICTION_STATES[item.payload.before as RestrictionState]} to{' '}
           {RESTRICTION_STATES[item.payload.target as RestrictionState]}
-          {typeof item.payload.alertId === 'string' && (
-            <>
-              {' · '}
-              <MuiLink component={Link} to={`/alerts?alertId=${item.payload.alertId}`}>
-                View alert
-              </MuiLink>
-            </>
-          )}
-          {typeof item.payload.caseId === 'string' && (
-            <>
-              {' · '}
-              <MuiLink component={Link} to={`/cases?caseId=${item.payload.caseId}`}>
-                View case
-              </MuiLink>
-            </>
-          )}
+          <RelatedLinks payload={item.payload} />
         </Typography>
       );
+    case 'PAYMENT_REFUND':
+      return <RefundTarget item={item} />;
     case 'CASE_CLOSURE':
       return (
         <Typography>

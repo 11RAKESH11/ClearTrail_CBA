@@ -6,6 +6,7 @@ import {
 } from '@cleartrail/core';
 import { buildDailyFeatures } from './daily-features';
 import { featureColumns } from './feature-columns';
+import { RING_DATA_VERSION } from './ring-data';
 import { TRAINING_DATA_VERSION, TRAINING_START } from './training-data';
 
 export interface TrainingHistory {
@@ -37,8 +38,10 @@ export function trainingHistories({
   owners,
   transactions,
 }: TrainingHistory): Map<string, MonitoringTransaction[]> {
-  if (generatorVersion !== TRAINING_DATA_VERSION) {
-    throw new Error(`Expected training data version ${TRAINING_DATA_VERSION}.`);
+  if (![TRAINING_DATA_VERSION, RING_DATA_VERSION].includes(generatorVersion)) {
+    throw new Error(
+      `Expected training data version ${TRAINING_DATA_VERSION} or ${RING_DATA_VERSION}.`,
+    );
   }
   const histories = new Map<string, MonitoringTransaction[]>();
   for (const {

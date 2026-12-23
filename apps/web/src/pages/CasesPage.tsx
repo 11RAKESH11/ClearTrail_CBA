@@ -1,6 +1,6 @@
 import {
   formatPaise,
-  RULE_CATALOGUE,
+  PAYMENT_REPORTED,
   type RiskLevel,
   type TransactionType,
 } from '@cleartrail/core';
@@ -31,6 +31,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
+  alertReasons,
   DISPOSITIONS,
   istDate,
   type AlertAccount,
@@ -39,6 +40,8 @@ import {
 } from '../api/alerts';
 import { CASE_STATUSES, type CaseStatus } from '../api/cases';
 import { api, apiBlob, ApiError, saveDownload } from '../api/client';
+import type { ReportedPayment as Report } from '../api/paymentReports';
+import type { RingSnapshot } from '../api/rings';
 import { useUser } from '../auth/AuthProvider';
 import { AlertLevel, AlertStatusChip } from '../components/AlertDetailPanel';
 import {
@@ -51,7 +54,9 @@ import {
   StatusTabs,
   TwoColumns,
 } from '../components/Page';
+import { ReportedPayment } from '../components/ReportedPayment';
 import { RestrictionRequestForm } from '../components/RestrictionRequestForm';
+import { PinnedRing, RingSelect } from '../components/RingEvidence';
 import { UiIcon } from '../components/UiIcon';
 
 const outcomeLabels = {
@@ -64,6 +69,7 @@ const evidenceLabels = {
   TRANSACTION: 'Transaction',
   EVALUATION: 'Evaluation',
   NETWORK: 'Network view',
+  RING: 'Fraud ring',
 } as const;
 type EvidenceSource = keyof typeof evidenceLabels;
 
@@ -83,7 +89,11 @@ interface CaseItem {
 
 interface CaseDetail {
   case: CaseItem;
-  alerts: Pick<AlertItem, 'id' | 'status' | 'level' | 'score' | 'ruleCodes' | 'disposition'>[];
+  alerts: Pick<
+    AlertItem,
+    'id' | 'status' | 'level' | 'score' | 'ruleCodes' | 'reported' | 'disposition'
+  >[];
+  reports: Report[];
   timeline: {
     id: string;
     kind: string;
@@ -119,7 +129,6 @@ function alertLabel(alert: { level: RiskLevel; score: number; id: string }) {
   return `${level} · Score ${alert.score} · ${alert.id.slice(0, 8)}`;
 }
 
-const ruleNames = new Map<string, string>(RULE_CATALOGUE.map(({ code, name }) => [code, name]));
 const statusTabs = [['', 'All'], ['open', 'Open'], ...Object.entries(CASE_STATUSES)] as [
   string,
   string,
@@ -594,6 +603,15 @@ function CaseWorkspace({ id, back }: { id: string; back(): void }) {
                     {item.summary}
                   </Typography>
                 </Section>
+                {data.reports.map((entry) => (
+                  <Section key={entry.id} title={PAYMENT_REPORTED}>
+                    <ReportedPayment
+                      report={entry}
+                      openCase={open ? item : undefined}
+                      onChanged={refresh}
+                    />
+                  </Section>
+                ))}
                 <Section
                   flush
                   title="Linked alerts"
@@ -625,9 +643,7 @@ function CaseWorkspace({ id, back }: { id: string; back(): void }) {
                                 to={`/alerts?alertId=${alert.id}`}
                                 sx={{ fontWeight: 600 }}
                               >
-                                {alert.ruleCodes
-                                  .map((code) => ruleNames.get(code) ?? code)
-                                  .join(' · ') || 'View alert'}
+                                {alertReasons(alert) || 'View alert'}
                               </MuiLink>
                               {alert.disposition && (
                                 <Typography
@@ -684,6 +700,9 @@ function CaseWorkspace({ id, back }: { id: string; back(): void }) {
                       <Stack spacing={1} sx={{ pb: 2 }}>
                         {entry.sourceType === 'TRANSACTION' && (
                           <Facts items={transactionFacts(entry.snapshot)} />
+                        )}
+                        {entry.sourceType === 'RING' && (
+                          <PinnedRing snapshot={entry.snapshot as unknown as RingSnapshot} />
                         )}
                         <Typography variant="body2" fontWeight={600}>
                           Original record
@@ -1000,6 +1019,13 @@ function CaseActionDialog({
                       </TextField>
                     </Stack>
                   </>
+                ) : sourceType === 'RING' ? (
+                  <RingSelect
+                    customerId={data.case.customerId}
+                    value={sourceId}
+                    disabled={posting.isPending}
+                    onChange={setSourceId}
+                  />
                 ) : sources.length ? (
                   <TextField
                     select
