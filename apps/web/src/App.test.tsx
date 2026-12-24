@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -28,6 +28,27 @@ describe('landing page', () => {
     expect(screen.getByText('Circular flow')).toBeInTheDocument();
     await userEvent.setup().click(screen.getAllByRole('link', { name: 'Sign in' })[0]!);
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('shows what protects a customer, and has a section for every link in the menu', async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/');
+    const section = within(await screen.findByRole('region', { name: 'Safer everyday banking' }));
+    expect(section.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Know who you are paying',
+      'A warning before an unusual payment',
+      'Report a payment and lock the account',
+      'A stolen password is not enough',
+    ]);
+    expect(section.getAllByRole('img', { name: /./ })).toHaveLength(4);
+
+    const menu = within(screen.getByRole('navigation', { name: 'Page sections', hidden: true }));
+    const targets = menu
+      .getAllByRole('link', { hidden: true })
+      .map((link) => link.getAttribute('href')!.slice(1));
+    expect(targets).toContain('safer-banking');
+    for (const id of targets) expect(document.getElementById(id)).toBeInTheDocument();
   });
 
   it('takes a signed-in user straight to the overview', async () => {
