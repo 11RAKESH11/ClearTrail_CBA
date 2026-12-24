@@ -52,7 +52,7 @@ export function FormLayout({
             variant="h1"
             sx={{
               fontSize: { xs: '1.625rem', sm: '1.875rem' },
-              letterSpacing: '-0.028em',
+              letterSpacing: '-0.02em',
               mb: subtitle ? 0.75 : 3,
             }}
           >
@@ -78,8 +78,8 @@ export function FormLayout({
           display: { xs: 'none', md: 'flex' },
           alignItems: 'center',
           justifyContent: 'center',
-          bgcolor: '#eef2ff',
-          borderLeft: '1px solid #dfe5fb',
+          bgcolor: 'primary.light',
+          borderLeft: '1px solid #e4dcfd',
           p: { md: 4, lg: 7 },
         }}
       >
@@ -89,7 +89,7 @@ export function FormLayout({
             sx={{
               fontSize: 'clamp(1.625rem, 2.5vw, 2.25rem)',
               fontWeight: 600,
-              letterSpacing: '-0.03em',
+              letterSpacing: '-0.02em',
               lineHeight: 1.2,
               textWrap: 'balance',
             }}
@@ -109,17 +109,17 @@ export function FormLayout({
 /** Decorative product preview. The values are fictional and hidden from assistive technology. */
 function AlertPreview() {
   const reasons = [
-    { label: 'High value', points: 40, color: '#3550dc' },
-    { label: 'Profile mismatch', points: 20, color: '#8fa2ff' },
+    { label: 'High value', points: 40, color: 'primary.main' },
+    { label: 'Profile mismatch', points: 20, color: '#a98cff' },
   ];
   return (
     <Box
       aria-hidden
       sx={{
         bgcolor: '#fff',
-        border: '1px solid #dfe5fb',
+        border: '1px solid #e4dcfd',
         borderRadius: '14px',
-        boxShadow: '0 20px 44px rgba(42,64,184,0.10)',
+        boxShadow: '0 20px 44px rgba(82,38,207,0.10)',
         p: 2.75,
       }}
     >
@@ -128,7 +128,7 @@ function AlertPreview() {
           <Typography variant="body2" color="text.secondary">
             Cash deposit
           </Typography>
-          <Typography sx={{ fontSize: '1.625rem', fontWeight: 600, letterSpacing: '-0.03em' }}>
+          <Typography sx={{ fontSize: '1.625rem', fontWeight: 600, letterSpacing: '-0.01em' }}>
             ₹12,00,000
           </Typography>
         </Box>

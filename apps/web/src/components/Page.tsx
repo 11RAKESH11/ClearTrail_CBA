@@ -19,11 +19,12 @@ export function PageHeader({
   return (
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
+      flexWrap="wrap"
       justifyContent="space-between"
       alignItems={{ sm: 'center' }}
       gap={2}
     >
-      <Box sx={{ minWidth: 0 }}>
+      <Box sx={{ minWidth: 0, flex: { sm: '1 1 260px' } }}>
         <Typography variant="h1">{title}</Typography>
         {description && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -40,7 +41,21 @@ export function PageHeader({
   );
 }
 
-/** A titled card. Set `flush` when the content is a table or list that reaches the edges. */
+/** The light grey frame around a white card. */
+export const frame = {
+  minWidth: 0,
+  p: 1,
+  bgcolor: '#f7f8fa',
+  borderColor: '#eff1f4',
+  boxShadow: 'none',
+};
+
+/** The white card in a frame. */
+export const framed = { minWidth: 0, overflow: 'hidden', borderRadius: '12px' };
+
+/**
+ * A titled card in a frame. Set `flush` when the content is a table or list that reaches the edges.
+ */
 export function Section({
   title,
   description,
@@ -55,18 +70,13 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <Paper sx={{ minWidth: 0, overflow: 'hidden' }}>
+    <Paper sx={{ ...frame, pt: 0.5, display: 'flex', flexDirection: 'column' }}>
       <Stack
         direction="row"
         justifyContent="space-between"
         alignItems="center"
         gap={2}
-        sx={{
-          px: { xs: 2, sm: 2.5 },
-          minHeight: 54,
-          py: description ? 1.75 : 1,
-          ...(flush ? { borderBottom: 1, borderColor: 'divider' } : { pb: 0 }),
-        }}
+        sx={{ px: { xs: 1, sm: 1.5 }, minHeight: 52, py: description ? 1.25 : 0.75 }}
       >
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h2">{title}</Typography>
@@ -78,11 +88,7 @@ export function Section({
         </Box>
         {action}
       </Stack>
-      {flush ? (
-        children
-      ) : (
-        <Box sx={{ p: { xs: 2, sm: 2.5 }, pt: { xs: 1.5, sm: 1.5 } }}>{children}</Box>
-      )}
+      <Paper sx={{ ...framed, flex: 1, p: flush ? 0 : { xs: 2, sm: 2.5 } }}>{children}</Paper>
     </Paper>
   );
 }
@@ -100,7 +106,7 @@ export type Tone = 'neutral' | 'info' | 'accent' | 'success' | 'warning' | 'dang
 const tones: Record<Tone, { bgcolor: string; color: string }> = {
   neutral: { bgcolor: '#f2f4f7', color: '#000000' },
   info: { bgcolor: '#e6f3fb', color: '#175c87' },
-  accent: { bgcolor: '#eef2ff', color: '#2a40b8' },
+  accent: { bgcolor: 'primary.light', color: 'primary.dark' },
   success: { bgcolor: '#e4f6ee', color: '#05603f' },
   warning: { bgcolor: '#fef7dc', color: '#7a4d05' },
   danger: { bgcolor: '#fdecea', color: '#a61b12' },

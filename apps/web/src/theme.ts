@@ -1,6 +1,7 @@
 import { createTheme } from '@mui/material/styles';
 
-const border = '#e4e7ec';
+const border = '#e9ebef';
+const purple = '#6a39f5';
 
 const textFont = '"DM Sans Variable", "Segoe UI", system-ui, -apple-system, sans-serif';
 
@@ -12,17 +13,17 @@ export const digits = {
 
 export const theme = createTheme({
   palette: {
-    primary: { main: '#3550dc', dark: '#2a40b8', light: '#eef2ff', contrastText: '#ffffff' },
+    primary: { main: purple, dark: '#5226cf', light: '#f1ecff', contrastText: '#ffffff' },
     secondary: { main: '#000000' },
     success: { main: '#067a57' },
     warning: { main: '#b54708' },
     error: { main: '#c4281c' },
     info: { main: '#2563a8' },
     text: { primary: '#000000', secondary: '#000000' },
-    background: { default: '#f7f8fa', paper: '#ffffff' },
+    background: { default: '#ffffff', paper: '#ffffff' },
     divider: border,
   },
-  shape: { borderRadius: 8 },
+  shape: { borderRadius: 10 },
   typography: {
     fontFamily: textFont,
     fontSize: 14,
@@ -51,10 +52,10 @@ export const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
-        html: { scrollPaddingTop: 76 },
+        html: { scrollPaddingTop: 80 },
         body: { WebkitFontSmoothing: 'antialiased' },
-        ':focus-visible': { outline: '2px solid #3550dc', outlineOffset: 2 },
-        '::selection': { color: '#000000', background: '#d5dcff' },
+        ':focus-visible': { outline: `2px solid ${purple}`, outlineOffset: 2 },
+        '::selection': { color: '#000000', background: '#dcd0ff' },
         '@keyframes cleartrail-enter': {
           from: { opacity: 0, transform: 'translateY(6px)' },
           to: { opacity: 1, transform: 'translateY(0)' },
@@ -64,17 +65,23 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 600, borderRadius: 8 },
-        sizeMedium: { minHeight: 38 },
+        root: {
+          textTransform: 'none',
+          fontSize: '0.90625rem',
+          fontWeight: 600,
+          borderRadius: 10,
+          '&:focus-visible': { outline: `2px solid ${purple}`, outlineOffset: 2 },
+        },
+        sizeMedium: { minHeight: 40 },
         outlinedPrimary: {
           color: '#000000',
-          borderColor: '#d0d5dd',
-          backgroundColor: '#fff',
-          '&:hover': { borderColor: '#98a2b3', backgroundColor: '#f9fafb' },
+          borderColor: 'transparent',
+          backgroundColor: '#f3f4f7',
+          '&:hover': { borderColor: 'transparent', backgroundColor: '#e8eaee' },
         },
       },
     },
-    MuiIconButton: { styleOverrides: { root: { borderRadius: 8 } } },
+    MuiIconButton: { styleOverrides: { root: { borderRadius: 10 } } },
     MuiTextField: { defaultProps: { size: 'small', fullWidth: true } },
     MuiOutlinedInput: {
       styleOverrides: {
@@ -89,23 +96,23 @@ export const theme = createTheme({
     MuiPaper: {
       defaultProps: { variant: 'outlined' },
       styleOverrides: {
-        outlined: { borderColor: border, boxShadow: '0 1px 2px rgba(16,24,40,0.04)' },
-        rounded: { borderRadius: 12 },
+        outlined: { borderColor: border, boxShadow: '0 1px 2px rgba(16,24,40,0.03)' },
+        rounded: { borderRadius: 16 },
       },
     },
     MuiDialog: {
-      styleOverrides: { paper: { borderRadius: 14, '&:focus-visible': { outline: 'none' } } },
+      styleOverrides: { paper: { borderRadius: 18, '&:focus-visible': { outline: 'none' } } },
     },
     MuiMenu: {
       styleOverrides: {
-        paper: { marginTop: 4, borderRadius: 10, boxShadow: '0 12px 28px rgba(16,24,40,0.12)' },
+        paper: { marginTop: 4, borderRadius: 14, boxShadow: '0 12px 28px rgba(16,24,40,0.12)' },
       },
     },
-    MuiMenuItem: { styleOverrides: { root: { fontSize: '0.875rem' } } },
-    MuiListItemButton: { styleOverrides: { root: { borderRadius: 8 } } },
-    MuiChip: { styleOverrides: { root: { borderRadius: 6, fontWeight: 550 } } },
+    MuiMenuItem: { styleOverrides: { root: { fontSize: '0.90625rem' } } },
+    MuiListItemButton: { styleOverrides: { root: { borderRadius: 10 } } },
+    MuiChip: { styleOverrides: { root: { borderRadius: 8, fontWeight: 550 } } },
     MuiAlert: {
-      styleOverrides: { root: { alignItems: 'flex-start', borderRadius: 10, color: '#000000' } },
+      styleOverrides: { root: { alignItems: 'flex-start', borderRadius: 12, color: '#000000' } },
     },
     MuiTableCell: {
       styleOverrides: {
@@ -116,7 +123,7 @@ export const theme = createTheme({
           fontSize: '0.8125rem',
           fontWeight: 500,
           color: '#000000',
-          backgroundColor: '#f9fafb',
+          backgroundColor: '#fafbfc',
         },
       },
     },
@@ -125,16 +132,36 @@ export const theme = createTheme({
     },
     MuiTablePagination: { styleOverrides: { root: { borderTop: `1px solid ${border}` } } },
     MuiDialogTitle: {
-      styleOverrides: { root: { fontSize: '1.125rem', padding: '20px 24px 8px' } },
+      styleOverrides: { root: { fontSize: '1.1875rem', padding: '20px 24px 8px' } },
     },
     MuiDialogActions: {
       // Buttons that do not fit next to each other go below each other, the main one on top.
       styleOverrides: { root: { flexWrap: 'wrap-reverse', rowGap: 8, padding: '12px 24px 20px' } },
     },
     MuiLink: { defaultProps: { underline: 'hover' } },
+    MuiTooltip: {
+      styleOverrides: {
+        tooltip: {
+          padding: '8px 12px',
+          border: `1px solid ${border}`,
+          borderRadius: 10,
+          fontSize: '0.875rem',
+          fontWeight: 400,
+          color: '#000000',
+          backgroundColor: '#ffffff',
+          boxShadow: '0 10px 24px rgba(16,24,40,0.14)',
+        },
+      },
+    },
     MuiTab: {
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 500, minWidth: 0, minHeight: 46 },
+        root: {
+          textTransform: 'none',
+          fontSize: '0.90625rem',
+          fontWeight: 500,
+          minWidth: 0,
+          minHeight: 46,
+        },
       },
     },
   },
