@@ -221,31 +221,6 @@ export function AppShell() {
               </Box>
             ))}
         </Box>
-        <Box sx={{ px: 2.75, pb: 2.5, pt: 1.5, mt: 'auto' }}>
-          <Divider sx={{ mb: 2 }} />
-          <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center' }}>
-            <Box
-              aria-hidden
-              sx={{
-                height: 8,
-                width: 8,
-                borderRadius: '50%',
-                bgcolor: '#12a37a',
-                boxShadow: '0 0 0 4px #dff5ed',
-                flexShrink: 0,
-                ml: 0.875,
-              }}
-            />
-            <Box>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                Demo Bank
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Simulation environment
-              </Typography>
-            </Box>
-          </Box>
-        </Box>
       </Drawer>
 
       <Box sx={{ flex: 1, minWidth: 0 }}>
