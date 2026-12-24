@@ -11,6 +11,7 @@ import approvalsImage from '../assets/landing/approvals.webp';
 import caseImage from '../assets/landing/case.webp';
 import networkImage from '../assets/landing/network.webp';
 import payeeNameImage from '../assets/landing/payee-name.webp';
+import paymentReportImage from '../assets/landing/payment-report.webp';
 import paymentWarningImage from '../assets/landing/payment-warning.webp';
 import { Brand } from '../components/Brand';
 import { UiIcon } from '../components/UiIcon';
@@ -59,6 +60,14 @@ const PROTECTIONS = [
     width: 916,
     height: 808,
     alt: 'Warning that a payment is far above what the customer sent before, with questions about common scams',
+  },
+  {
+    title: 'Report a payment and lock the account',
+    text: 'One form tells the bank and can stop more money from leaving. An investigator is alerted at once.',
+    image: paymentReportImage,
+    width: 916,
+    height: 808,
+    alt: 'Report form with the answer I did not make this payment and a ticked box to lock the account',
   },
 ];
 
