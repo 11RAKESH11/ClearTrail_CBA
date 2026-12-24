@@ -11,6 +11,7 @@ import approvalsImage from '../assets/landing/approvals.webp';
 import caseImage from '../assets/landing/case.webp';
 import networkImage from '../assets/landing/network.webp';
 import payeeNameImage from '../assets/landing/payee-name.webp';
+import paymentWarningImage from '../assets/landing/payment-warning.webp';
 import { Brand } from '../components/Brand';
 import { UiIcon } from '../components/UiIcon';
 
@@ -50,6 +51,14 @@ const PROTECTIONS = [
     width: 884,
     height: 548,
     alt: 'Message that the name does not match the account, with the buttons Save anyway and Edit details',
+  },
+  {
+    title: 'A warning before an unusual payment',
+    text: 'It says what is unusual and asks about common scams. The customer decides.',
+    image: paymentWarningImage,
+    width: 916,
+    height: 808,
+    alt: 'Warning that a payment is far above what the customer sent before, with questions about common scams',
   },
 ];
 
