@@ -77,10 +77,10 @@ export function SignInPage() {
       <FormLayout
         title="Enter your code"
         subtitle="Open the authenticator app on your phone and type the 6 digits for ClearTrail."
+        back={() => setTicket(null)}
       >
         <Stack spacing={2}>
           <CodeForm submitLabel="Sign in" onSubmit={handleCode} />
-          <Button onClick={() => setTicket(null)}>Back</Button>
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
             Lost the phone and the recovery codes? Ask the bank.
           </Typography>
@@ -90,7 +90,7 @@ export function SignInPage() {
   }
 
   return (
-    <FormLayout title="Sign in" subtitle="Use your ClearTrail demo credentials.">
+    <FormLayout title="Sign in" subtitle="Welcome back to ClearTrail." back="/">
       <Stack component="form" spacing={2} onSubmit={handleSubmit} noValidate>
         {notice && <Alert severity="success">{notice}</Alert>}
         {error && (

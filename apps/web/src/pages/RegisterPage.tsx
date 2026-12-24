@@ -99,7 +99,8 @@ export function RegisterPage() {
   return (
     <FormLayout
       title="Open an account"
-      subtitle="This is a demonstration bank. Use made-up details, never your real information."
+      subtitle="It takes about a minute. After that you can sign in."
+      back="/sign-in"
       width={460}
     >
       <Stack component="form" spacing={2} onSubmit={handleSubmit} noValidate>

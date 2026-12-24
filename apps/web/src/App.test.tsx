@@ -110,6 +110,28 @@ describe('landing page', () => {
     await waitFor(() => expect(last).toHaveTextContent(/^81%/));
   });
 
+  it('is reached again with the Back button and with the logo', async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('scrollTo', vi.fn());
+    renderApp(<App />, '/register');
+    const user = userEvent.setup();
+    const follow = (name: string) => user.click(screen.getAllByRole('link', { name })[0]!);
+    const landingTitle = { name: 'Follow the money. Find the risk.' };
+
+    expect(await screen.findByRole('heading', { name: 'Open an account' })).toBeInTheDocument();
+    await follow('Back');
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    await follow('Back');
+    expect(await screen.findByRole('heading', landingTitle)).toBeInTheDocument();
+    await follow('Sign in');
+    await follow('ClearTrail home');
+    expect(await screen.findByRole('heading', landingTitle)).toBeInTheDocument();
+
+    await follow('ClearTrail home');
+    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0 });
+  });
+
   it('takes a signed-in user straight to the overview', async () => {
     const { fetchMock } = mockApi({ 'POST /auth/refresh': () => jsonResponse(200, session(asha)) });
     vi.stubGlobal('fetch', fetchMock);
