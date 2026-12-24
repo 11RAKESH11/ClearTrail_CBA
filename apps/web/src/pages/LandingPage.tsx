@@ -253,6 +253,9 @@ const TEAM = ['Rakesh Behera', 'Nidhi M', 'Vachan Umesh'];
 /** On very wide screens the landscape grows too, so that its hills stay below the text. */
 const LANDSCAPE_HEIGHT = { xs: '760px', sm: 'max(clamp(860px, 62vw, 1000px), 47vw)' };
 
+/** Everything reaches almost to the edges of the window. Only a very wide window keeps more room. */
+const pageWidth = { maxWidth: 1760, px: { xs: 1.5, sm: 3 } } as const;
+
 const listReset = { listStyle: 'none', m: 0, p: 0 } as const;
 /** In two columns, a tile that is left over at the end takes the whole row. */
 const fillLastRow = {
@@ -301,9 +304,9 @@ function Section({
       component="section"
       id={id}
       aria-labelledby={`${id}-title`}
-      maxWidth="lg"
+      maxWidth={false}
       sx={{
-        px: { xs: 1.5, sm: 3 },
+        ...pageWidth,
         py: { xs: 2.5, md: 6 },
         scrollMarginTop: { xs: '-10px', md: '-28px' },
       }}
@@ -545,13 +548,15 @@ export function LandingPage() {
         sx={[
           {
             position: 'fixed',
-            inset: '0 0 auto',
+            // Starts just above the window. Otherwise a sharp screen can show a thin line there.
+            inset: '-2px 0 auto',
             zIndex: -1,
-            height: 'max(100lvh, var(--landscape-height))',
+            height: 'calc(max(100lvh, var(--landscape-height)) + 2px)',
             backgroundImage: {
               xs: `url(${landscapePhoneImage})`,
               sm: `url(${landscapeImage})`,
             },
+            backgroundRepeat: 'no-repeat',
             backgroundSize: 'cover',
             backgroundPosition: 'bottom',
             transformOrigin: '49% 66%',
@@ -562,13 +567,13 @@ export function LandingPage() {
 
       <Container
         component="header"
-        maxWidth="lg"
+        maxWidth={false}
         sx={{
+          ...pageWidth,
           position: 'sticky',
           top: { xs: 8, md: 12 },
           zIndex: 'appBar',
           mt: { xs: 1, md: 1.5 },
-          px: { xs: 1.5, sm: 3 },
         }}
       >
         <Box
@@ -629,8 +634,9 @@ export function LandingPage() {
 
       <Box component="main">
         <Container
-          maxWidth="lg"
+          maxWidth={false}
           sx={{
+            ...pageWidth,
             // Leaves the valley free, so that the trail can be seen above the picture of the app.
             minHeight: {
               xs: 'calc(min(100svh, var(--landscape-height)) - 130px)',
@@ -703,7 +709,7 @@ export function LandingPage() {
             </Box>
           </Box>
         </Container>
-        <Container maxWidth="lg" sx={{ px: { xs: 1.5, sm: 3 }, pb: { xs: 3, md: 8 } }}>
+        <Container maxWidth={false} sx={{ ...pageWidth, pb: { xs: 3, md: 8 } }}>
           <Box
             sx={[
               {
@@ -874,8 +880,8 @@ export function LandingPage() {
 
         {/* The last look at the landscape, with room around it. */}
         <Container
-          maxWidth="md"
-          sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: '16vh', md: '24vh' }, textAlign: 'center' }}
+          maxWidth={false}
+          sx={{ ...pageWidth, py: { xs: '16vh', md: '24vh' }, textAlign: 'center' }}
         >
           <Box
             component="section"
@@ -901,7 +907,7 @@ export function LandingPage() {
         </Container>
       </Box>
 
-      <Container maxWidth="lg" sx={{ px: { xs: 1.5, sm: 3 }, pb: { xs: 1.5, md: 3 } }}>
+      <Container maxWidth={false} sx={{ ...pageWidth, pb: { xs: 1.5, md: 3 } }}>
         <Box
           component="footer"
           sx={{

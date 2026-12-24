@@ -45,10 +45,12 @@ export function PicturePanel(picture: Picture) {
         borderRadius: '18px',
       }}
     >
-      {/* Never larger than the app itself: the files hold two dots for each dot on the screen. */}
+      {/* Never so large that it looks blurred. A sharp screen needs two dots of the file for every
+          pixel, so the picture stays smaller there. */}
       <Box
         sx={[
-          { my: 'auto', mx: 'auto', width: '100%', maxWidth: picture.width / 2 },
+          { my: 'auto', mx: 'auto', width: '100%', maxWidth: picture.width / 1.5 },
+          { '@media (min-resolution: 1.75dppx)': { maxWidth: picture.width / 2 } },
           withScroll(slideUp, 'cover'),
         ]}
       >
