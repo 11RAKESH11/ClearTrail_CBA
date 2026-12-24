@@ -154,6 +154,8 @@ function Section({
 
 function Screenshot({
   priority = false,
+  width,
+  height,
   ...image
 }: {
   src: string;
@@ -170,7 +172,8 @@ function Screenshot({
       sx={{
         display: 'block',
         width: '100%',
-        height: 'auto',
+        // Keeps the place free until the picture is there, so that the page does not jump.
+        aspectRatio: `auto ${width} / ${height}`,
         border: '1px solid #dfe3ea',
         borderRadius: '12px',
         boxShadow: '0 16px 40px rgba(16,24,40,0.08)',
