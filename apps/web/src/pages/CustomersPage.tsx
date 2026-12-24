@@ -150,8 +150,10 @@ export function CustomersPage() {
             }
           />
           {!teller && <CustomerRiskPanel key={detail.data.id} customerId={detail.data.id} />}
-          {teller && <OpenCustomerAccount key={detail.data.id} customer={detail.data} />}
-          {teller && <CustomerTwoStep key={detail.data.id} customer={detail.data} />}
+          {teller && (
+            <OpenCustomerAccount key={`account-${detail.data.id}`} customer={detail.data} />
+          )}
+          {teller && <CustomerTwoStep key={`two-step-${detail.data.id}`} customer={detail.data} />}
         </>
       )}
     </Stack>
