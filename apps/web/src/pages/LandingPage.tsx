@@ -13,6 +13,7 @@ import networkImage from '../assets/landing/network.webp';
 import payeeNameImage from '../assets/landing/payee-name.webp';
 import paymentReportImage from '../assets/landing/payment-report.webp';
 import paymentWarningImage from '../assets/landing/payment-warning.webp';
+import signInQuestionImage from '../assets/landing/sign-in-question.webp';
 import { Brand } from '../components/Brand';
 import { UiIcon } from '../components/UiIcon';
 
@@ -68,6 +69,14 @@ const PROTECTIONS = [
     width: 916,
     height: 808,
     alt: 'Report form with the answer I did not make this payment and a ticked box to lock the account',
+  },
+  {
+    title: 'A stolen password is not enough',
+    text: 'Signing in can also need a code from the phone. The customer is told if somebody else tries.',
+    image: signInQuestionImage,
+    width: 884,
+    height: 500,
+    alt: 'Question whether the customer tried to sign in, with the buttons It was me and Change my password',
   },
 ];
 
