@@ -1,16 +1,22 @@
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
-import { Brand } from './Brand';
+import { Link } from 'react-router';
+import { Brand, BrandLink } from './Brand';
+import { UiIcon } from './UiIcon';
 
 export function FormLayout({
   title,
   subtitle,
+  back,
   children,
   width = 410,
 }: {
   title: string;
   subtitle?: string;
+  /** What the Back button does. A page without it has to be finished, so its logo is no link. */
+  back?: string | (() => void);
   children: ReactNode;
   width?: number;
 }) {
@@ -27,20 +33,44 @@ export function FormLayout({
       <Box
         sx={{
           display: 'grid',
-          gridTemplateRows: 'auto 1fr auto',
+          gridTemplateRows: '1fr auto 1fr',
           minWidth: 0,
           px: { xs: 3, sm: 6, lg: 8 },
         }}
       >
-        <Box component="header" sx={{ pt: { xs: 3, md: 5 } }}>
-          <Brand />
+        <Box
+          component="header"
+          sx={{
+            alignSelf: 'start',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 2,
+            minHeight: 40,
+            mt: { xs: 2, md: 4 },
+          }}
+        >
+          {back ? <BrandLink /> : <Brand />}
+          {back && (
+            <Button
+              variant="outlined"
+              startIcon={<UiIcon name="arrowLeft" />}
+              {...(typeof back === 'string' ? { component: Link, to: back } : { onClick: back })}
+              sx={{
+                flexShrink: 0,
+                '& .MuiButton-startIcon': { transition: 'transform 160ms ease-out' },
+                '&:hover .MuiButton-startIcon': { transform: 'translateX(-3px)' },
+              }}
+            >
+              Back
+            </Button>
+          )}
         </Box>
 
         <Box
           sx={{
             width: '100%',
             maxWidth: width,
-            alignSelf: 'center',
             mx: 'auto',
             py: { xs: 6, sm: 7, md: 5 },
             '@media (prefers-reduced-motion: no-preference)': {
@@ -59,17 +89,14 @@ export function FormLayout({
             {title}
           </Typography>
           {subtitle && (
-            <Typography color="text.secondary" sx={{ lineHeight: 1.55, mb: 3.5 }}>
+            <Typography
+              color="text.secondary"
+              sx={{ lineHeight: 1.55, mb: 3.5, textWrap: 'pretty' }}
+            >
               {subtitle}
             </Typography>
           )}
           {children}
-        </Box>
-
-        <Box component="footer" sx={{ pb: { xs: 3, md: 4 } }}>
-          <Typography variant="body2" color="text.secondary">
-            Demonstration environment. Use synthetic information only.
-          </Typography>
         </Box>
       </Box>
 
@@ -96,8 +123,11 @@ export function FormLayout({
           >
             Every alert, explained and traceable.
           </Typography>
-          <Typography color="text.secondary" sx={{ mt: 1.25, mb: 4, maxWidth: '44ch' }}>
-            Banking, transaction monitoring and investigation in one simulated workspace.
+          <Typography
+            color="text.secondary"
+            sx={{ mt: 1.25, mb: 4, maxWidth: '44ch', textWrap: 'pretty' }}
+          >
+            Banking, transaction monitoring and investigation in one workspace.
           </Typography>
           <AlertPreview />
         </Box>
