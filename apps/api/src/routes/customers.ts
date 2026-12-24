@@ -36,7 +36,7 @@ const overrideSchema = z.strictObject({
     .refine((value) => !value.includes('\0')),
 });
 const declarationSchema = z.strictObject({
-  phone: z.string().regex(/^\d{10}$/, 'Enter a 10-digit synthetic phone number.'),
+  phone: z.string().regex(/^\d{10}$/, 'Enter a 10-digit phone number.'),
   occupationCode: z.enum(OCCUPATION_CODES),
   declaredMonthlyTurnoverPaise: z.number().int().min(0).max(10_000_000_000_00),
 });

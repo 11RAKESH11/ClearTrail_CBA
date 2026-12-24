@@ -67,10 +67,10 @@ function EditDeclaration({
       <Stack component="form" onSubmit={submit}>
         <DialogContent>
           <Stack spacing={2}>
-            <Typography>Use fictional details for the Demo Bank declaration.</Typography>
+            <Typography>The bank uses this to understand your normal account activity.</Typography>
             <TextField
               required
-              label="Synthetic phone number"
+              label="Phone number"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               error={Boolean(apiError?.fieldMessage('phone'))}

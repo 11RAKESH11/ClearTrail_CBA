@@ -207,10 +207,7 @@ export function BeneficiariesPage() {
                 required
                 disabled={add.isPending}
                 error={Boolean(fieldError?.fieldMessage('accountNumber'))}
-                helperText={
-                  fieldError?.fieldMessage('accountNumber') ??
-                  'Use a fictional account number of 8 to 18 digits.'
-                }
+                helperText={fieldError?.fieldMessage('accountNumber') ?? '8 to 18 digits'}
                 slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 18 } }}
               />
               <Button type="submit" variant="contained" disabled={add.isPending}>
