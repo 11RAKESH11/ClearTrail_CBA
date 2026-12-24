@@ -76,6 +76,7 @@ export function TwoStepPage() {
       <FormLayout
         title="Connect your phone"
         subtitle="Scan this with the authenticator app on your phone. The app then shows a new code every 30 seconds."
+        back={() => setNewKey(null)}
       >
         <Stack spacing={2.5}>
           <Box
@@ -109,7 +110,6 @@ export function TwoStepPage() {
               await reloadUser();
             }}
           />
-          <Button onClick={() => setNewKey(null)}>Back</Button>
         </Stack>
       </FormLayout>
     );
@@ -125,6 +125,7 @@ export function TwoStepPage() {
             ? 'After this, your password alone is enough to sign in.'
             : 'You get ten new codes. The old ones stop working.'
         }
+        back={() => setAsking(null)}
       >
         <Stack spacing={2}>
           <CodeForm
@@ -137,7 +138,6 @@ export function TwoStepPage() {
               setRecoveryCodes(answer.recoveryCodes);
             }}
           />
-          <Button onClick={() => setAsking(null)}>Back</Button>
         </Stack>
       </FormLayout>
     );
@@ -147,6 +147,7 @@ export function TwoStepPage() {
     <FormLayout
       title="Two-step sign-in"
       subtitle="You sign in with your password and a code from your phone. Somebody who only knows your password cannot get in."
+      back={user.mustSetUpTwoStep ? undefined : () => void leave()}
     >
       <Stack spacing={2}>
         {status.isPending && <Skeleton variant="rounded" height={120} />}
@@ -191,14 +192,12 @@ export function TwoStepPage() {
         {status.data && !status.data.since && (
           <SetUp forced={user.mustSetUpTwoStep} onKey={setNewKey} />
         )}
-        {user.mustSetUpTwoStep ? (
+        {user.mustSetUpTwoStep && (
           <Button
             onClick={() => void signOut().then(() => navigate('/sign-in', { replace: true }))}
           >
             Sign out
           </Button>
-        ) : (
-          <Button onClick={() => void leave()}>Back to ClearTrail</Button>
         )}
       </Stack>
     </FormLayout>

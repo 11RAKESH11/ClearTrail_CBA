@@ -117,6 +117,14 @@ describe('signing in with a code', () => {
     expect(screen.getByLabelText(/^password/i)).toHaveValue('');
   });
 
+  it('goes back to the password with the Back button', async () => {
+    const { user } = await typePassword({});
+    await user.click(button('Back'));
+    expect(await heading('Sign in')).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toHaveValue(asha.email);
+    expect(screen.getByLabelText(/^password/i)).toHaveValue('');
+  });
+
   it('waits when the user is locked', async () => {
     const { user } = await typePassword({
       'POST /auth/login/code': () => {
@@ -167,6 +175,7 @@ describe('two-step sign-in page', () => {
     await user.click(button('Set up'));
 
     expect(await heading('Connect your phone')).toBeInTheDocument();
+    expect(button('Back')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /^QR code/ })).toBeInTheDocument();
     expect(screen.getByText('ABCD EFGH IJKL MNOP QRST UVWX YZ23 4567')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /recovery/i })).not.toBeInTheDocument();
@@ -174,6 +183,9 @@ describe('two-step sign-in page', () => {
     await user.click(button('Turn on'));
 
     const list = await screen.findByRole('list', { name: 'Recovery codes' });
+    // They are shown only once, so nothing may lead away by accident.
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'ClearTrail home' })).not.toBeInTheDocument();
     expect(
       within(list)
         .getAllByRole('listitem')
@@ -225,7 +237,8 @@ describe('compulsory for staff', () => {
       'POST /auth/logout': () => jsonResponse(204),
     });
     expect(await screen.findByText(/asks all staff to use two-step sign-in/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Back to ClearTrail' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'ClearTrail home' })).not.toBeInTheDocument();
     await user.click(button('Sign out'));
     expect(await heading('Sign in')).toBeInTheDocument();
   });
