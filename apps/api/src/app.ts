@@ -21,6 +21,7 @@ import { beneficiaryRoutes } from './routes/beneficiaries';
 import { caseRoutes } from './routes/cases';
 import { customerRoutes } from './routes/customers';
 import { historyRoutes, transactionRoutes } from './routes/history';
+import { moneyFlowRoutes } from './routes/money-flow';
 import { networkRoutes } from './routes/network';
 import { payeeNameRoutes } from './routes/payee-names';
 import { paymentReportRoutes } from './routes/payment-reports';
@@ -135,6 +136,7 @@ export function createApp({ db, logger, settings }: AppDeps): Express {
   );
   api.use('/auth/two-step', twoStepRoutes(db, tokens, secrets));
   api.use('/me', meRoutes(db, tokens));
+  api.use('/accounts', moneyFlowRoutes(db, tokens));
   api.use('/accounts', historyRoutes(db, tokens));
   api.use('/accounts', restrictionRoutes(db, tokens));
   api.use('/accounts', accountRoutes(db, tokens));
