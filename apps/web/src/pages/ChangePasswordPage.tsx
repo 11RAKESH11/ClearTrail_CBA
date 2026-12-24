@@ -57,6 +57,7 @@ export function ChangePasswordPage() {
     <FormLayout
       title="Change password"
       subtitle="Changing your password signs you out on other devices."
+      back={user.mustChangePassword ? undefined : () => navigate(-1)}
     >
       <Stack component="form" spacing={2} onSubmit={handleSubmit} noValidate>
         {user.mustChangePassword && (
@@ -101,14 +102,12 @@ export function ChangePasswordPage() {
         >
           {submitting ? 'Saving…' : 'Change password'}
         </Button>
-        {user.mustChangePassword ? (
+        {user.mustChangePassword && (
           <Button
             onClick={() => void signOut().then(() => navigate('/sign-in', { replace: true }))}
           >
             Sign out
           </Button>
-        ) : (
-          <Button onClick={() => navigate(-1)}>Cancel</Button>
         )}
       </Stack>
     </FormLayout>
