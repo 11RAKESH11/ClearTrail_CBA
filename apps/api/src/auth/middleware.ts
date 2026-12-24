@@ -3,6 +3,7 @@ import type { RequestHandler } from 'express';
 import type { Db } from '../db/database';
 import { AppError } from '../http/errors';
 import type { TokenService } from './tokens';
+import { mustSetUpTwoStep } from './two-step';
 
 export interface AuthContext {
   userId: string;
@@ -30,7 +31,7 @@ const unauthenticated = () => new AppError(401, 'UNAUTHENTICATED', 'Please sign 
 export function authenticate(
   db: Db,
   tokens: TokenService,
-  options: { allowPasswordChange?: boolean } = {},
+  options: { allowPasswordChange?: boolean; allowTwoStepSetUp?: boolean } = {},
 ): RequestHandler {
   return async (req, _res, next) => {
     const header = req.headers.authorization;
@@ -41,6 +42,7 @@ export function authenticate(
     const row = await db
       .selectFrom('users')
       .select(['users.id', 'users.role', 'users.status', 'users.must_change_password'])
+      .select(mustSetUpTwoStep.as('must_set_up_two_step'))
       .where('users.id', '=', claims.userId)
       .where((eb) =>
         eb.exists(
@@ -64,6 +66,9 @@ export function authenticate(
     };
     if (row.must_change_password && !options.allowPasswordChange) {
       throw new AppError(403, 'PASSWORD_CHANGE_REQUIRED', 'Change your password to continue.');
+    }
+    if (row.must_set_up_two_step && !options.allowTwoStepSetUp) {
+      throw new AppError(403, 'TWO_STEP_REQUIRED', 'Set up two-step sign-in to continue.');
     }
     next();
   };

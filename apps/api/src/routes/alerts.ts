@@ -278,11 +278,24 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
           .where('case_alerts.alert_id', '=', id)
           .executeTakeFirst();
         const reports = await reportedPayments(trx, { alertIds: [id] });
+        const warnings = await trx
+          .selectFrom('payment_warnings')
+          .select([
+            'transaction_id as transactionId',
+            'reason',
+            'recent_paise as recentPaise',
+            'usual_paise as usualPaise',
+            'largest_paise as largestPaise',
+            'answer',
+          ])
+          .where('transaction_id', 'in', triggerIds)
+          .execute();
         return {
           alert,
           reports,
           evaluations,
           results,
+          warnings,
           timeline: timeline.slice(0, 100),
           timelineTruncated: timeline.length > 100,
           related,

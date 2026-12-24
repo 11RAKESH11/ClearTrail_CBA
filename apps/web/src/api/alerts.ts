@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useUser } from '../auth/AuthProvider';
 import { api } from './client';
 import type { ReportedPayment } from './paymentReports';
+import type { SeenWarning } from './paymentWarnings';
 
 export const ALERT_STATUSES = {
   NEW: 'New',
@@ -77,6 +78,8 @@ export interface AlertDetail {
   reports: ReportedPayment[];
   evaluations: AlertEvaluation[];
   results: AlertRuleResult[];
+  /** Warnings that payers saw before these payments. */
+  warnings: SeenWarning[];
   timeline: { id: string; type: TransactionType; amountPaise: number; postedAt: string }[];
   timelineTruncated: boolean;
   related: Pick<AlertItem, 'id' | 'level' | 'score' | 'status' | 'createdAt'>[];

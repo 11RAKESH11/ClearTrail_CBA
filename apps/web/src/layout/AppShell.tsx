@@ -24,6 +24,7 @@ import { useAuth, useUser } from '../auth/AuthProvider';
 import { AlertBell } from '../components/AlertBell';
 import { Brand } from '../components/Brand';
 import { UiIcon } from '../components/UiIcon';
+import { UnfinishedSignInDialog } from '../components/UnfinishedSignInDialog';
 import { NAVIGATION, navItemFor, type PageKey } from '../navigation';
 
 const drawerWidth = 244;
@@ -341,6 +342,17 @@ export function AppShell() {
                 </ListItemIcon>
                 Change password
               </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  setMenuAnchor(null);
+                  navigate('/two-step');
+                }}
+              >
+                <ListItemIcon>
+                  <UiIcon name="phone" fontSize="small" />
+                </ListItemIcon>
+                Two-step sign-in
+              </MenuItem>
               <MenuItem onClick={() => void handleSignOut()}>
                 <ListItemIcon>
                   <UiIcon name="signOut" fontSize="small" />
@@ -365,6 +377,7 @@ export function AppShell() {
           <Outlet />
         </Box>
       </Box>
+      <UnfinishedSignInDialog />
     </Box>
   );
 }

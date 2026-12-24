@@ -49,6 +49,9 @@ export interface OverviewRow {
   confirmed: number;
   inconclusive: number;
   suspiciousTransactions: number;
+  /** Payments that customers were warned about, and how many of those they did not make. */
+  warnedPayments: number;
+  stoppedPayments: number;
   openAlerts: Record<Severity, number>;
   alertAgeMedianSeconds: number | null;
   alertAgeP90Seconds: number | null;
@@ -120,6 +123,11 @@ function overviewSource(dates: ReturnType<typeof period>, mine: string | null) {
       select report.transaction_id
       from closed_alerts a join payment_reports report on report.alert_id = a.id
       where a.disposition = 'CONFIRMED_SIMULATED'
+    ), period_warnings as (
+      select warning.transaction_id
+      from payment_warnings warning join accounts on accounts.id = warning.source_account_id
+      where warning.created_at >= ${start} and warning.created_at < ${end}
+        and (${all} or accounts.customer_id in (select id from scoped_customers))
     ), pending_evaluations as (
       select id from outbox_tasks
       where status = 'PENDING' and (${all} or customer_id in (select id from scoped_customers))
@@ -157,6 +165,8 @@ async function calculateOverview(
       (select count(*) from closed_alerts where disposition = 'CONFIRMED_SIMULATED') as confirmed,
       (select count(*) from closed_alerts where disposition = 'INCONCLUSIVE') as inconclusive,
       (select count(*) from suspicious_ids) as "suspiciousTransactions",
+      (select count(*) from period_warnings) as "warnedPayments",
+      (select count(*) from period_warnings where transaction_id is null) as "stoppedPayments",
       (select percentile_cont(0.5) within group (
          order by extract(epoch from (closed_at - created_at))
       ) from closed_alerts) as "dispositionMedianSeconds",

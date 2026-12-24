@@ -1,4 +1,4 @@
-import { TRANSFER_PURPOSES } from '@cleartrail/core';
+import { PAYMENT_WARNING_ANSWERS, TRANSFER_PURPOSES } from '@cleartrail/core';
 import { Router } from 'express';
 import { z } from 'zod';
 import { writeAudit } from '../audit/audit';
@@ -12,18 +12,26 @@ import { parse, requestIdOf } from '../http/validate';
 const uuid = z.string().uuid().toLowerCase();
 const keySchema = z.object({ idempotencyKey: uuid });
 const amount = z.number().int().positive();
+const paymentFields = {
+  sourceAccountId: uuid,
+  targetAccountId: uuid.optional(),
+  beneficiaryId: uuid.optional(),
+  amountPaise: amount,
+  purposeCode: z.enum(TRANSFER_PURPOSES),
+};
+const hasOneTarget = (body: { targetAccountId?: string; beneficiaryId?: string }) =>
+  Boolean(body.targetAccountId) !== Boolean(body.beneficiaryId);
+const oneTarget = {
+  path: ['targetAccountId'],
+  message: 'Choose an own account or a beneficiary.',
+};
+export const paymentSchema = z.strictObject(paymentFields).refine(hasOneTarget, oneTarget);
 const transferSchema = z
   .strictObject({
-    sourceAccountId: uuid,
-    targetAccountId: uuid.optional(),
-    beneficiaryId: uuid.optional(),
-    amountPaise: amount,
-    purposeCode: z.enum(TRANSFER_PURPOSES),
+    ...paymentFields,
+    warning: z.strictObject({ id: uuid, answer: z.enum(PAYMENT_WARNING_ANSWERS) }).optional(),
   })
-  .refine((body) => Boolean(body.targetAccountId) !== Boolean(body.beneficiaryId), {
-    path: ['targetAccountId'],
-    message: 'Choose an own account or a beneficiary.',
-  });
+  .refine(hasOneTarget, oneTarget);
 const cashSchema = z.strictObject({
   accountId: uuid,
   kind: z.enum(['DEPOSIT', 'WITHDRAWAL']),

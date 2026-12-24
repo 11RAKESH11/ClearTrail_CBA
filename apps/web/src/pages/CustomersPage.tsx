@@ -9,6 +9,7 @@ import { useUser } from '../auth/AuthProvider';
 import { CustomerDetails } from '../components/CustomerDetails';
 import { CustomerRiskPanel } from '../components/CustomerRiskPanel';
 import { CustomerSearch } from '../components/CustomerSearch';
+import { CustomerTwoStep } from '../components/CustomerTwoStep';
 import { PageHeader } from '../components/Page';
 
 function OpenCustomerAccount({ customer }: { customer: CustomerDetail }) {
@@ -150,6 +151,7 @@ export function CustomersPage() {
           />
           {!teller && <CustomerRiskPanel key={detail.data.id} customerId={detail.data.id} />}
           {teller && <OpenCustomerAccount key={detail.data.id} customer={detail.data} />}
+          {teller && <CustomerTwoStep key={detail.data.id} customer={detail.data} />}
         </>
       )}
     </Stack>

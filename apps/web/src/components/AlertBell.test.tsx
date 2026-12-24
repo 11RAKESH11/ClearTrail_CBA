@@ -58,6 +58,7 @@ function openApp(path: string, items: AlertUpdate[], role: Role = 'INVESTIGATOR'
     reports: [],
     evaluations: [],
     results: [],
+    warnings: [],
     timeline: [],
     timelineTruncated: false,
     related: [],

@@ -41,6 +41,7 @@ export async function resetDb() {
         { customer_id: null, number: 'INTERNAL_EXTERNAL', type: 'INTERNAL' },
       ])
       .execute();
+    await trx.updateTable('sign_in_policy').set({ staff_two_step: false }).execute();
   });
   await seedDefaultRules(db);
 }

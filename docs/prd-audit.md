@@ -114,4 +114,4 @@ Average noise is within the provisional 5% ceiling, but one of the six seeds exc
 | NFR-10 | Five-person unaided usability trial remains open. |
 | NFR-14 and NFR-16 | HTTPS startup and restoration into a new database were exercised. [Deployment](deployment.md) |
 
-The PRD assigns staff TOTP, notifications, shadow rules, PDF export, fraud sequence signals and compensating reversals to optional or future scope. The core case report is downloadable HTML. The submitted version defines no reversal API. Two of these have been added since: notifications as [live alerts](live-alerts.md), and reversals in one case, the [refund of a reported payment](fraud-reports.md).
+The PRD assigns staff TOTP, notifications, shadow rules, PDF export, fraud sequence signals and compensating reversals to optional or future scope. The core case report is downloadable HTML. The submitted version defines no reversal API. Three of these have been added since: staff TOTP as [two-step sign-in](two-step-sign-in.md), which customers can use too, notifications as [live alerts](live-alerts.md), and reversals in one case, the [refund of a reported payment](fraud-reports.md).

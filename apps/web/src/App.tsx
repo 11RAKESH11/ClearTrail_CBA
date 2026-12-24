@@ -3,6 +3,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { useAuth, useUser } from './auth/AuthProvider';
 import { AppShell } from './layout/AppShell';
+import type { SessionUser } from './api/client';
 import { navItemFor, type PageKey } from './navigation';
 import { AccountsPage } from './pages/AccountsPage';
 import { BeneficiariesPage } from './pages/BeneficiariesPage';
@@ -42,6 +43,9 @@ const RuleLabPage = lazy(async () => ({
   default: (await import('./pages/RuleLabPage')).RuleLabPage,
 }));
 const RulesPage = lazy(async () => ({ default: (await import('./pages/RulesPage')).RulesPage }));
+const TwoStepPage = lazy(async () => ({
+  default: (await import('./pages/TwoStepPage')).TwoStepPage,
+}));
 
 const PAGES: Record<PageKey, () => ReactNode> = {
   home: () => <HomePage />,
@@ -67,23 +71,22 @@ const PAGES: Record<PageKey, () => ReactNode> = {
   modelResults: () => <ModelResultsPage />,
 };
 
-/** Shows pages only to signed-in users, and holds them on the password page when required. */
-function RequireAuth({
-  children,
-  allowPasswordChange = false,
-}: {
-  children: ReactNode;
-  allowPasswordChange?: boolean;
-}) {
+/** The page that a user has to finish before anything else, if there is one. */
+function firstPageFor(user: SessionUser) {
+  if (user.mustChangePassword) return '/change-password';
+  return user.mustSetUpTwoStep ? '/two-step' : null;
+}
+
+/** Shows pages only to signed-in users, and holds them on a page they have to finish first. */
+function RequireAuth({ children }: { children: ReactNode }) {
   const { state } = useAuth();
   const location = useLocation();
   if (state.status === 'loading') return <FullPageSpinner />;
   if (state.status === 'signedOut') {
     return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />;
   }
-  if (state.user.mustChangePassword && !allowPasswordChange) {
-    return <Navigate to="/change-password" replace />;
-  }
+  const first = firstPageFor(state.user);
+  if (first && first !== location.pathname) return <Navigate to={first} replace />;
   return children;
 }
 
@@ -143,8 +146,18 @@ export function App() {
       <Route
         path="/change-password"
         element={
-          <RequireAuth allowPasswordChange>
+          <RequireAuth>
             <ChangePasswordPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/two-step"
+        element={
+          <RequireAuth>
+            <Suspense fallback={<FullPageSpinner />}>
+              <TwoStepPage />
+            </Suspense>
           </RequireAuth>
         }
       />

@@ -3,6 +3,7 @@ import {
   INTERNAL_BANK_CODE,
   MAX_TRANSACTION_PAISE,
   type BankCode,
+  type PaymentWarningAnswer,
   type TransactionReceipt,
   type TransferPurpose,
 } from '@cleartrail/core';
@@ -17,6 +18,8 @@ interface TransferRequest {
   beneficiaryId?: string | undefined;
   amountPaise: number;
   purposeCode: TransferPurpose;
+  /** The warning that the customer saw before this payment, and what they answered. */
+  warning?: { id: string; answer: PaymentWarningAnswer } | undefined;
 }
 
 interface CashRequest {
@@ -66,7 +69,7 @@ const accountClosed = () => new AppError(422, 'ACCOUNT_CLOSED', 'The account is 
 const accountRestricted = () =>
   new AppError(422, 'RESTRICTED', 'The account is restricted. Contact the bank.');
 
-async function resolveAccounts(
+export async function resolveAccounts(
   trx: DbTransaction,
   request: PostingRequest,
   userId: string,
@@ -207,6 +210,9 @@ async function debitAndCredit(
     customerIds,
   });
   if (!written) throw new AppError(409, 'DUPLICATE', 'This cash reference is already in use.');
+  if (request.kind === 'transfer' && request.body.warning) {
+    await linkWarning(trx, written.id, request.body.warning);
+  }
 
   return {
     type: posting.type,
@@ -219,6 +225,39 @@ async function debitAndCredit(
         posting.receiptAccountId === source.id ? written.sourceBalance : written.targetBalance,
     },
   };
+}
+
+/** Keeps the warning with the payment. It must be about this very payment, and used only once. */
+async function linkWarning(
+  trx: DbTransaction,
+  transactionId: string,
+  { id, answer }: NonNullable<TransferRequest['warning']>,
+) {
+  const linked = await trx
+    .updateTable('payment_warnings as warning')
+    .from('transactions as payment')
+    .set({ transaction_id: transactionId, answer })
+    .where('warning.id', '=', id)
+    .where('warning.transaction_id', 'is', null)
+    .where('payment.id', '=', transactionId)
+    .whereRef('warning.source_account_id', '=', 'payment.source_account_id')
+    .whereRef('warning.target_account_id', '=', 'payment.target_account_id')
+    .whereRef('warning.amount_paise', '=', 'payment.amount_paise')
+    .whereRef('warning.external_bank_code', 'is not distinct from', 'payment.external_bank_code')
+    .whereRef(
+      'warning.external_account_number',
+      'is not distinct from',
+      'payment.external_account_number',
+    )
+    .returning('warning.id')
+    .executeTakeFirst();
+  if (!linked) {
+    throw new AppError(
+      409,
+      'WARNING_MISMATCH',
+      'The warning does not belong to this payment. Go back and review the payment again.',
+    );
+  }
 }
 
 /**

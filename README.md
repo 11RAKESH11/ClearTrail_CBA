@@ -64,21 +64,24 @@ All seeded users use `DEMO_PASSWORD` from your development environment. Use sepa
 3. As the supervisor, decide the case closure. Verify the audit chain from Audit. An administrator can draft a rule version and compare it against the active configuration in Rule lab.
 4. As Priya (`priya@demobank.test`), open Accounts and view the details of the savings account to see its full number. As Asha, add that number as a beneficiary under another name. ClearTrail warns that the name does not match the account.
 5. As the investigator, open Fraud rings to follow money that went round a circle of three customers. Open an alert to see its ML score.
-6. Keep the investigator's Alert queue open in one window. In a second window beside it, transfer ₹75,000 from Asha's savings account to the saved payee Farhan Ali. Within about five seconds, a message appears in the investigator's window, the bell counts one more and Asha is in the queue.
+6. Keep the investigator's Alert queue open in one window. In a second window beside it, transfer ₹75,000 from Asha's savings account to the saved payee Farhan Ali. ClearTrail warns that this is unusual for her and asks one question. Answer it and choose Pay anyway. Within about five seconds, a message appears in the investigator's window, the bell counts one more and Asha is in the queue. Her alert shows the warning and her answer.
 7. As Asha, open that payment from the Overview page and choose Report this payment, then "I did not make this payment". Leave the lock ticked and send it. The bell rings again, this time about Farhan Ali. Open the alert and request a freeze. As the supervisor, approve it in Approvals. Farhan (`farhan@demobank.test`) can no longer send the money on. Asha's account is locked too, and the same alert has the button to request an unlock.
 8. As the investigator, open the alert again and choose Request refund to Asha Rao. As the supervisor, approve it in Approvals. Asha's payment now says Refunded, and the ₹75,000 is back in her account, even though it is still locked.
+9. As Priya, open the menu under her name and choose Two-step sign-in. Connect an authenticator app on your phone and save the recovery codes. Then be the thief: in another browser profile, type Priya's email and password, and stop at the code. Sign out as Priya and sign in again with a new code from the phone. ClearTrail asks whether the other attempt was hers. At the end, look up Priya as the teller and choose Customer lost their phone, so that her password alone is enough again.
 
-## ML score, fraud rings, name check, live alerts and fraud reports
+## Additional features
 
 | Feature                                      | What it does                                                         | Where to see it                                |
 | -------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- |
 | [ML score](docs/ml-model-results.md)         | Shows how unusual a customer's day was, and why                      | Each alert, as the investigator or supervisor  |
 | [Fraud rings](docs/ring-finder-results.md)   | Finds groups of customers who pass the same money along              | Fraud rings, as the investigator or supervisor |
 | [Payee name check](docs/payee-name-check.md) | Warns a customer when the name they typed does not fit the account   | Beneficiaries and Transfer, as a customer      |
+| [Payment warnings](docs/payment-warnings.md) | Warns a customer before a payment that is unusual for them           | Transfer, as a customer                        |
 | [Live alerts](docs/live-alerts.md)           | Shows staff a new alert within about five seconds, without a reload  | The bell, as the investigator or supervisor    |
 | [Fraud reports](docs/fraud-reports.md)       | Lets a customer report a payment. Staff can then refund what is left | The details of a payment, as a customer        |
+| [Two-step sign-in](docs/two-step-sign-in.md) | Asks for a code from the phone, so a stolen password is not enough   | The menu under your name, as anybody           |
 
-The first three only advise, and live alerts only announce. None of them creates an alert, blocks a payment or restricts an account. A fraud report does more: it raises an alert, and customers can lock their own accounts with it. Freezing anybody else's account, or refunding money from it, still takes two members of staff.
+The first four only advise, and live alerts only announce. None of them creates an alert, blocks a payment or restricts an account. A fraud report does more: it raises an alert, and customers can lock their own accounts with it. Freezing anybody else's account, or refunding money from it, still takes two members of staff.
 
 `npm run dev` calculates the ML score and the rings in the background, in the [data pipeline](docs/ml-data-pipeline.md). The Model results page shows how both were tested, including a model that failed.
 

@@ -49,6 +49,8 @@ export interface LabelledPayments {
 export interface ScamDataConfig extends Omit<TrainingDataConfig, 'instances'> {
   /** How many customers fall for each scam, and how many make each kind of genuine payment. */
   events?: number;
+  /** Scammers first ask for a small payment and wait more than a week, to become a known payee. */
+  patient?: boolean;
 }
 
 type Payee = Pick<PlannedPosting, 'target' | 'type' | 'externalAccount'>;
@@ -60,7 +62,7 @@ interface Step {
   purpose?: TransferPurpose;
 }
 
-export function generateScamData({ events: count = 5, ...config }: ScamDataConfig) {
+export function generateScamData({ events: count = 5, patient, ...config }: ScamDataConfig) {
   const { seed } = config;
   const { id, customers, active, planned, scenarios, lookAlikes } = planTrainingBank({
     ...config,
@@ -86,6 +88,12 @@ export function generateScamData({ events: count = 5, ...config }: ScamDataConfi
           random.int(FIRST_EVENT_DAY, Math.floor(TRAINING_DAYS - 1 - longest)) * DAY +
           random.between(8, kind === 'Account taken over' ? 29 : 21) * HOUR;
         const event = { kind, scam: kind === scam, customerId: customer.id, transactionIds: [] };
+        if (patient && event.scam) {
+          const early = random.between(8, 20) * DAY;
+          for (const payee of new Set(steps.map((step) => step.payee))) {
+            steps.push({ after: -early, payee, amount: upTo(random.between(100, 1_000)) });
+          }
+        }
         events.push(event);
         busy.add(customer.id);
         for (const { after, payee, amount, purpose = 'OTHER' } of steps) {
@@ -109,6 +117,9 @@ export function generateScamData({ events: count = 5, ...config }: ScamDataConfi
     ordinary: customers.filter((customer) => !busy.has(customer.id)).map((customer) => customer.id),
   };
 }
+
+/** Nobody can send more than they have. */
+const upTo = (rupees: number) => (balance: number) => Math.min(rupees, balance * 0.95);
 
 function planEvent(
   kind: Scam | GenuineEvent,
@@ -136,8 +147,6 @@ function planEvent(
     const list = Array.from({ length: random.int(fewest, most) }, stranger);
     return () => random.pick(list);
   };
-  /** Nobody can send more than they have. */
-  const upTo = (rupees: number) => (balance: number) => Math.min(rupees, balance * 0.95);
   const share = (low: number, high: number) => {
     const part = random.between(low, high);
     return (balance: number) => balance * part;

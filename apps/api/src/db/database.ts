@@ -3,6 +3,8 @@ import type {
   CustomerRiskFactor,
   OccupationCode,
   PaymentReportReason,
+  PaymentWarningAnswer,
+  PaymentWarningReason,
   Role,
   RuleVersion,
   TransactionReceipt,
@@ -36,7 +38,8 @@ export type RulePolicy = 'ALWAYS' | 'BY_SCORE';
 export type AlertDisposition = 'FALSE_POSITIVE' | 'INCONCLUSIVE' | 'CONFIRMED_SIMULATED';
 
 export type UserStatus = 'ACTIVE' | 'DISABLED';
-export type RevokeReason = 'ROTATED' | 'LOGOUT' | 'REUSE' | 'DISABLED' | 'PASSWORD_CHANGE';
+export type RevokeReason =
+  'ROTATED' | 'LOGOUT' | 'REUSE' | 'DISABLED' | 'PASSWORD_CHANGE' | 'TWO_STEP';
 
 export interface UsersTable {
   id: Generated<string>;
@@ -65,6 +68,28 @@ export interface SessionsTable {
   expires_at: Date;
   revoked_at: Nullable<Date>;
   revoke_reason: Nullable<RevokeReason>;
+}
+
+/** Somebody who uses two-step sign-in, or is still setting it up (`confirmed_at` is empty). */
+export interface TwoStepSignInTable {
+  user_id: string;
+  /** Shared with the app on their phone. Encrypted, see auth/secret-box.ts. */
+  secret: string;
+  confirmed_at: Nullable<Date>;
+  /** The 30-second step of the last code that was accepted. Only later ones are accepted. */
+  last_step: Nullable<number>;
+  /** Wrong codes in a row. */
+  wrong_codes: Generated<number>;
+  /** The recovery codes that are left, hashed like passwords. */
+  recovery_hashes: Generated<string[]>;
+  created_at: Generated<Date>;
+}
+
+/** One row with the rules for signing in. */
+export interface SignInPolicyTable {
+  only_row: Generated<boolean>;
+  /** Every member of staff must use two-step sign-in. */
+  staff_two_step: Generated<boolean>;
 }
 
 export interface CustomersTable {
@@ -263,6 +288,23 @@ export interface PaymentReportsTable {
   note: Nullable<string>;
   /** How many of their own accounts the customer locked with this report. */
   accounts_locked: number;
+  created_at: Generated<Date>;
+}
+
+export interface PaymentWarningsTable {
+  id: Generated<string>;
+  source_account_id: string;
+  target_account_id: string;
+  external_bank_code: Nullable<BankCode>;
+  external_account_number: Nullable<string>;
+  amount_paise: number;
+  reason: PaymentWarningReason;
+  recent_paise: number;
+  usual_paise: Nullable<number>;
+  largest_paise: Nullable<number>;
+  /** The payment, if the customer made it after the warning, and what they answered. */
+  transaction_id: Nullable<string>;
+  answer: Nullable<PaymentWarningAnswer>;
   created_at: Generated<Date>;
 }
 
@@ -471,6 +513,8 @@ export interface RingReviewsTable {
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
+  two_step_sign_in: TwoStepSignInTable;
+  sign_in_policy: SignInPolicyTable;
   customers: CustomersTable;
   accounts: AccountsTable;
   beneficiaries: BeneficiariesTable;
@@ -488,6 +532,7 @@ export interface Database {
   /** A view. Holds the evaluations above, and those of payments reported in an alert. */
   alert_evidence: AlertEvaluationsTable;
   payment_reports: PaymentReportsTable;
+  payment_warnings: PaymentWarningsTable;
   approvals: ApprovalsTable;
   cases: CasesTable;
   case_alerts: CaseAlertsTable;

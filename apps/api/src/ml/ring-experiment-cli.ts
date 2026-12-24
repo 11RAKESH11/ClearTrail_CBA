@@ -1,8 +1,8 @@
-import { execFile } from 'node:child_process';
 import { access, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, promisify } from 'node:util';
+import { parseArgs } from 'node:util';
 import { z } from 'zod';
+import { forEachBank } from './each-bank';
 import { RING_DATA_VERSION } from './ring-data';
 import {
   countStrengths,
@@ -29,8 +29,6 @@ import { RING_FINDER_SETTINGS, RING_FINDER_VERSION, type RingFinderSettings } fr
  * The plan is in docs/ring-finder-results.md. Never opens a database.
  */
 const BANKS = Array.from({ length: 12 }, (_, i) => i + 1);
-/** One process per bank, a few at a time, because running the rules takes most of the time. */
-const PROCESSES = 4;
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -106,23 +104,13 @@ if (values.bank) {
   console.log(JSON.stringify({ passed: result.passed, ...result.passMark }));
 }
 
-async function everyBank<T>(prefix: string): Promise<T[]> {
-  const waiting = BANKS.map((number) => ({ number, seed: `${prefix}-${number}` }));
-  const results: T[] = [];
-  const run = promisify(execFile);
-  await Promise.all(
-    Array.from({ length: PROCESSES }, async () => {
-      for (let next = waiting.shift(); next; next = waiting.shift()) {
-        const { stdout } = await run(
-          process.execPath,
-          [...process.execArgv, fileURLToPath(import.meta.url), stage, '--bank', next.seed],
-          { maxBuffer: 50_000_000 },
-        );
-        results[next.number - 1] = JSON.parse(stdout) as T;
-      }
-    }),
+/** One process per bank, because running the rules takes most of the time. */
+function everyBank<T>(prefix: string) {
+  return forEachBank<T>(
+    fileURLToPath(import.meta.url),
+    [stage],
+    BANKS.map((number) => `${prefix}-${number}`),
   );
-  return results;
 }
 
 interface Practice {

@@ -16,6 +16,10 @@ describe('permission matrix', () => {
     expect(hasPermission('TELLER', 'customers.read')).toBe(false);
   });
 
+  it('lets only tellers, who see the customer in person, reset a sign-in', () => {
+    expect(ROLES.filter((r) => hasPermission(r, 'customers.signin.reset'))).toEqual(['TELLER']);
+  });
+
   it('gives approval decisions only to supervisors', () => {
     expect(ROLES.filter((r) => hasPermission(r, 'approvals.decide'))).toEqual(['SUPERVISOR']);
   });

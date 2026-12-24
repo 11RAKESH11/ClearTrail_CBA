@@ -18,6 +18,7 @@ export const PERMISSIONS = [
   'cash.post',
   'customers.search',
   'customers.read',
+  'customers.signin.reset',
   'monitoring.read',
   'alerts.assign.self',
   'alerts.assign.any',
@@ -40,7 +41,7 @@ export type Permission = (typeof PERMISSIONS)[number];
  */
 const MATRIX: Record<Role, readonly Permission[]> = {
   CUSTOMER: ['banking.own'],
-  TELLER: ['cash.post', 'customers.search'],
+  TELLER: ['cash.post', 'customers.search', 'customers.signin.reset'],
   INVESTIGATOR: [
     'customers.search',
     'customers.read',

@@ -3,6 +3,7 @@ import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { SlidingWindowLimiter } from './auth/rate-limit';
+import { SecretBox } from './auth/secret-box';
 import { TokenService } from './auth/tokens';
 import type { Db } from './db/database';
 import { AppError, errorHandler, notFound } from './http/errors';
@@ -23,7 +24,9 @@ import { historyRoutes, transactionRoutes } from './routes/history';
 import { networkRoutes } from './routes/network';
 import { payeeNameRoutes } from './routes/payee-names';
 import { paymentReportRoutes } from './routes/payment-reports';
+import { paymentWarningRoutes } from './routes/payment-warnings';
 import { refundRoutes } from './routes/refunds';
+import { twoStepRoutes, twoStepStaffRoutes } from './routes/two-step';
 import { postingRoutes } from './routes/posting';
 import { restrictionRoutes } from './routes/restrictions';
 import { ringRoutes } from './routes/rings';
@@ -114,6 +117,7 @@ export function createApp({ db, logger, settings }: AppDeps): Express {
   app.use(express.json({ limit: '100kb' }));
 
   const tokens = new TokenService(settings.jwtSecret);
+  const secrets = new SecretBox(settings.jwtSecret);
   const api = express.Router();
   api.use('/system', systemRoutes(db, tokens));
   api.use(
@@ -121,12 +125,15 @@ export function createApp({ db, logger, settings }: AppDeps): Express {
     authRoutes({
       db,
       tokens,
+      secrets,
       appOrigin: settings.appOrigin,
       cookieSecure: settings.cookieSecure,
       loginLimiter: new SlidingWindowLimiter(settings.loginIpLimit, FIFTEEN_MINUTES),
+      codeLimiter: new SlidingWindowLimiter(settings.loginIpLimit, FIFTEEN_MINUTES),
       registerLimiter: new SlidingWindowLimiter(settings.registerIpLimit, FIFTEEN_MINUTES),
     }),
   );
+  api.use('/auth/two-step', twoStepRoutes(db, tokens, secrets));
   api.use('/me', meRoutes(db, tokens));
   api.use('/accounts', historyRoutes(db, tokens));
   api.use('/accounts', restrictionRoutes(db, tokens));
@@ -134,6 +141,7 @@ export function createApp({ db, logger, settings }: AppDeps): Express {
   api.use('/beneficiaries', payeeNameRoutes(db, tokens));
   api.use('/beneficiaries', beneficiaryRoutes(db, tokens));
   api.use('/customers', customerRoutes(db, tokens));
+  api.use('/transfers', paymentWarningRoutes(db, tokens));
   api.use('/transfers', postingRoutes(db, tokens, 'transfer'));
   api.use('/cash-transactions', postingRoutes(db, tokens, 'cash'));
   api.use('/transactions', paymentReportRoutes(db, tokens));
@@ -152,6 +160,7 @@ export function createApp({ db, logger, settings }: AppDeps): Express {
   api.use('/analytics', coverageRoutes(db, tokens));
   api.use('/analytics', analyticsRoutes(db, tokens));
   api.use('/admin/users', adminUserRoutes(db, tokens));
+  api.use(twoStepStaffRoutes(db, tokens));
   api.use(auditRoutes(db, tokens));
   app.use('/api/v1', api);
 

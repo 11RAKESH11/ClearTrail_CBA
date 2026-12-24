@@ -18,6 +18,8 @@ import * as m0016 from './0016_rings';
 import * as m0017 from './0017_alert_updates';
 import * as m0018 from './0018_payment_reports';
 import * as m0019 from './0019_refunds';
+import * as m0020 from './0020_payment_warnings';
+import * as m0021 from './0021_two_step_sign_in';
 
 /** Ordered list of migrations. Names sort in execution order; never rename or edit an applied one. */
 export const migrations: Record<string, Migration> = {
@@ -40,4 +42,6 @@ export const migrations: Record<string, Migration> = {
   '0017_alert_updates': m0017,
   '0018_payment_reports': m0018,
   '0019_refunds': m0019,
+  '0020_payment_warnings': m0020,
+  '0021_two_step_sign_in': m0021,
 };

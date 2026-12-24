@@ -9,6 +9,7 @@ import type { TokenService } from '../auth/tokens';
 import { isUniqueViolation, type Db } from '../db/database';
 import { AppError } from '../http/errors';
 import { parse, requestIdOf, uuidParam } from '../http/validate';
+import { staffPolicy } from './two-step';
 
 const listSchema = z.object({
   role: z.enum(STAFF_ROLES).optional(),
@@ -92,17 +93,33 @@ export function adminUserRoutes(db: Db, tokens: TokenService): Router {
         eb.or([eb('email', 'ilike', pattern), eb('full_name', 'ilike', pattern)]),
       );
     }
-    const [items, total] = await Promise.all([
+    const [items, total, staffTwoStep] = await Promise.all([
       base
         .select(staffColumns)
+        .select((eb) =>
+          eb
+            .exists(
+              eb
+                .selectFrom('two_step_sign_in')
+                .select('user_id')
+                .whereRef('user_id', '=', 'users.id')
+                .where('confirmed_at', 'is not', null),
+            )
+            .as('two_step'),
+        )
         .orderBy('full_name')
         .orderBy('id')
         .limit(query.pageSize)
         .offset((query.page - 1) * query.pageSize)
         .execute(),
       base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow(),
+      staffPolicy(db),
     ]);
-    res.json({ items: items.map(toStaff), total: Number(total.n) });
+    res.json({
+      items: items.map((item) => ({ ...toStaff(item), twoStep: Boolean(item.two_step) })),
+      total: Number(total.n),
+      staffTwoStep,
+    });
   });
 
   router.post('/', async (req, res) => {

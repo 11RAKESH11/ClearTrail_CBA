@@ -25,6 +25,7 @@ import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
 import { PageHeader, StatusChip } from '../components/Page';
+import { ResetTwoStepDialog } from '../components/ResetTwoStepDialog';
 
 interface StaffUser {
   id: string;
@@ -38,8 +39,10 @@ interface StaffUser {
 }
 
 interface StaffList {
-  items: StaffUser[];
+  items: (StaffUser & { twoStep: boolean })[];
   total: number;
+  /** Two-step sign-in is compulsory for all staff. */
+  staffTwoStep: boolean;
 }
 
 export function StaffUsersPage() {
@@ -52,6 +55,7 @@ export function StaffUsersPage() {
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<{ user: StaffUser; initialPassword: string } | null>(null);
   const [toggling, setToggling] = useState<StaffUser | null>(null);
+  const [resetting, setResetting] = useState<StaffUser | null>(null);
 
   const params = new URLSearchParams({ page: String(page + 1), pageSize: String(pageSize) });
   if (search.trim().length >= 2) params.set('q', search.trim());
@@ -136,6 +140,7 @@ export function StaffUsersPage() {
                 <TableCell>Email</TableCell>
                 <TableCell>Role</TableCell>
                 <TableCell>Status</TableCell>
+                <TableCell>Two-step sign-in</TableCell>
                 <TableCell align="right">Action</TableCell>
               </TableRow>
             </TableHead>
@@ -143,7 +148,7 @@ export function StaffUsersPage() {
               {list.isPending &&
                 Array.from({ length: 4 }, (_, i) => (
                   <TableRow key={i}>
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <Skeleton />
                     </TableCell>
                   </TableRow>
@@ -151,7 +156,7 @@ export function StaffUsersPage() {
               {list.data?.items.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={6}
                     sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}
                   >
                     No staff users match these filters.
@@ -171,6 +176,23 @@ export function StaffUsersPage() {
                       />
                       {u.mustChangePassword && (
                         <StatusChip label="Password not yet set" tone="warning" />
+                      )}
+                    </Stack>
+                  </TableCell>
+                  <TableCell>
+                    <Stack direction="row" spacing={0.5} alignItems="center">
+                      <StatusChip
+                        label={u.twoStep ? 'On' : 'Off'}
+                        tone={u.twoStep ? 'success' : 'neutral'}
+                      />
+                      {u.twoStep && u.id !== me.id && (
+                        <Button
+                          size="small"
+                          aria-label={`Reset two-step sign-in for ${u.fullName}`}
+                          onClick={() => setResetting(u)}
+                        >
+                          Reset
+                        </Button>
                       )}
                     </Stack>
                   </TableCell>
@@ -203,6 +225,20 @@ export function StaffUsersPage() {
           rowsPerPageOptions={[10, 25, 50, 100]}
         />
       </Paper>
+
+      {list.data && <StaffTwoStepRule compulsory={list.data.staffTwoStep} />}
+
+      {resetting && (
+        <ResetTwoStepDialog
+          name={resetting.fullName}
+          path={`/admin/users/${resetting.id}/two-step/reset`}
+          onClose={() => setResetting(null)}
+          onDone={() => {
+            setResetting(null);
+            void queryClient.invalidateQueries({ queryKey: ['staff-users'] });
+          }}
+        />
+      )}
 
       <CreateStaffDialog
         open={creating}
@@ -284,6 +320,77 @@ export function StaffUsersPage() {
         </DialogActions>
       </Dialog>
     </Stack>
+  );
+}
+
+/** The administrator decides whether all staff have to use two-step sign-in. */
+function StaffTwoStepRule({ compulsory }: { compulsory: boolean }) {
+  const queryClient = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const change = useMutation({
+    mutationFn: () =>
+      api('/admin/sign-in-policy', { method: 'PATCH', body: { staffTwoStep: !compulsory } }),
+    onSuccess: () => {
+      setAsking(false);
+      void queryClient.invalidateQueries({ queryKey: ['staff-users'] });
+    },
+  });
+  const action = compulsory ? 'Make it optional' : 'Make it compulsory';
+
+  return (
+    <Paper sx={{ p: 2.5 }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ sm: 'center' }}
+        gap={2}
+      >
+        <Box>
+          <Typography variant="h2">
+            Two-step sign-in is {compulsory ? 'compulsory' : 'optional'} for staff
+          </Typography>
+          <Typography variant="body2" sx={{ mt: 0.5 }}>
+            {compulsory
+              ? 'Staff who have not set it up must do this before they can work.'
+              : 'Everybody can turn it on in the menu under their name.'}
+          </Typography>
+        </Box>
+        <Button variant="outlined" sx={{ flexShrink: 0 }} onClick={() => setAsking(true)}>
+          {action}
+        </Button>
+      </Stack>
+      <Dialog open={asking} maxWidth="xs" onClose={() => !change.isPending && setAsking(false)}>
+        <DialogTitle>
+          Make two-step sign-in {compulsory ? 'optional' : 'compulsory'} for staff?
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {compulsory
+              ? 'Staff who use it keep it, but they can turn it off.'
+              : 'Staff without it must set it up now, also if they are signed in. Until then they cannot open any other page.'}
+          </DialogContentText>
+          {change.isError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {change.error instanceof ApiError ? change.error.message : 'The change failed.'}
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => {
+              change.reset();
+              setAsking(false);
+            }}
+            disabled={change.isPending}
+          >
+            Cancel
+          </Button>
+          <Button variant="contained" disabled={change.isPending} onClick={() => change.mutate()}>
+            {action}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Paper>
   );
 }
 

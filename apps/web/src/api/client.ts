@@ -29,12 +29,26 @@ export interface SessionUser {
   fullName: string;
   role: Role;
   mustChangePassword: boolean;
+  /** Staff only: the bank made two-step sign-in compulsory and this person has none yet. */
+  mustSetUpTwoStep: boolean;
 }
 
 export interface SessionResponse {
   accessToken: string;
   expiresIn: number;
   user: SessionUser;
+}
+
+/** The password was right, but the code from the phone is still missing. */
+export interface CodeNeeded {
+  codeNeeded: true;
+  ticket: string;
+}
+
+/** Times that somebody typed the right password, but no right code, since the last sign-in. */
+export interface UnfinishedSignIns {
+  count: number;
+  lastAt: string;
 }
 
 // The access token lives only in memory. The refresh token is an HttpOnly cookie the
@@ -137,7 +151,12 @@ async function apiResponse(path: string, options: RequestOptions): Promise<Respo
     const session = await refreshSession();
     if (session) return apiResponse(path, { ...options, retryOnExpiry: false });
   }
-  if (!res.ok) throw await toError(res);
+  if (!res.ok) {
+    const error = await toError(res);
+    // The rule for staff has just changed. The renewed session takes the user to the set-up.
+    if (error.code === 'TWO_STEP_REQUIRED') void refreshSession();
+    throw error;
+  }
   return res;
 }
 
@@ -166,14 +185,25 @@ export function saveDownload(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-export async function signIn(email: string, password: string): Promise<SessionUser> {
-  const session = await api<SessionResponse>('/auth/login', {
+export async function signIn(email: string, password: string): Promise<SessionUser | CodeNeeded> {
+  const answer = await api<SessionResponse | CodeNeeded>('/auth/login', {
     method: 'POST',
     body: { email, password },
     retryOnExpiry: false,
   });
+  if ('codeNeeded' in answer) return answer;
+  applySession(answer);
+  return answer.user;
+}
+
+/** The second step of signing in, with a code from the phone or a recovery code. */
+export async function enterCode(ticket: string, code: string) {
+  const session = await api<SessionResponse & { unfinished: UnfinishedSignIns | null }>(
+    '/auth/login/code',
+    { method: 'POST', body: { ticket, code }, retryOnExpiry: false },
+  );
   applySession(session);
-  return session.user;
+  return session;
 }
 
 export function signOut(): Promise<void> {

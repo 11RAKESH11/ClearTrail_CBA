@@ -34,10 +34,12 @@ import {
   useAlertAssignees,
 } from '../api/alerts';
 import { api, ApiError } from '../api/client';
+import type { SeenWarning } from '../api/paymentWarnings';
 import { useUser } from '../auth/AuthProvider';
 import { AlertSummary } from './AlertSummary';
 import { RestrictionRequestForm } from './RestrictionRequestForm';
 import { Reference } from './Page';
+import { PayerWasWarned } from './PaymentWarning';
 import { ReportedPayment } from './ReportedPayment';
 import { UiIcon } from './UiIcon';
 import { UnusualScore } from './UnusualScore';
@@ -230,9 +232,11 @@ function RuleEvidence({ rule, color }: { rule: AlertRuleResult; color?: string }
 function EvaluationEvidence({
   evaluation,
   rules,
+  warning,
 }: {
   evaluation: AlertEvaluation;
   rules: AlertRuleResult[];
+  warning: SeenWarning | undefined;
 }) {
   const [showAll, setShowAll] = useState(false);
   const band =
@@ -303,6 +307,7 @@ function EvaluationEvidence({
             evaluation.floor &&
             ` A matched rule raised the level from ${band.toLowerCase()} to ${evaluation.level.toLowerCase()}.`}
         </Typography>
+        {warning && <PayerWasWarned warning={warning} amountPaise={evaluation.amountPaise} />}
       </Box>
       {matched.map((rule, index) => (
         <RuleEvidence key={rule.code} rule={rule} color={colorAt(index)} />
@@ -652,6 +657,9 @@ export function AlertDetailPanel({
                 key={evaluation.id}
                 evaluation={evaluation}
                 rules={detail.results}
+                warning={detail.warnings.find(
+                  ({ transactionId }) => transactionId === evaluation.transactionId,
+                )}
               />
             ))}
           </Stack>

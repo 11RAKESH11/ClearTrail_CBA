@@ -7,14 +7,15 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useState, type FormEvent } from 'react';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
-import { ApiError } from '../api/client';
+import { ApiError, type SessionUser } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useRetryCountdown } from '../auth/useRetryCountdown';
+import { CodeForm } from '../components/CodeForm';
 import { FormLayout } from '../components/FormLayout';
 import { PasswordField } from '../components/PasswordField';
 
 export function SignInPage() {
-  const { signIn } = useAuth();
+  const { signIn, enterCode } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const notice = (location.state as { notice?: string } | null)?.notice;
@@ -25,7 +26,12 @@ export function SignInPage() {
   const [error, setError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  /** Set after the right password, when the code from the phone is still missing. */
+  const [ticket, setTicket] = useState<string | null>(null);
   const { seconds, wait } = useRetryCountdown();
+
+  const enter = (user: SessionUser) =>
+    navigate(user.mustChangePassword ? '/change-password' : from, { replace: true });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -37,8 +43,10 @@ export function SignInPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const user = await signIn(email.trim(), password);
-      navigate(user.mustChangePassword ? '/change-password' : from, { replace: true });
+      const answer = await signIn(email.trim(), password);
+      if (!('codeNeeded' in answer)) return void enter(answer);
+      setTicket(answer.ticket);
+      setPassword('');
     } catch (err) {
       if (err instanceof ApiError) {
         const fieldError = err.fieldMessage('email');
@@ -52,6 +60,33 @@ export function SignInPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleCode(code: string) {
+    try {
+      void enter(await enterCode(ticket!, code));
+    } catch (err) {
+      if (!(err instanceof ApiError) || err.code !== 'SIGN_IN_AGAIN') throw err;
+      setTicket(null);
+      setError(err.message);
+    }
+  }
+
+  if (ticket) {
+    return (
+      <FormLayout
+        title="Enter your code"
+        subtitle="Open the authenticator app on your phone and type the 6 digits for ClearTrail."
+      >
+        <Stack spacing={2}>
+          <CodeForm submitLabel="Sign in" onSubmit={handleCode} />
+          <Button onClick={() => setTicket(null)}>Back</Button>
+          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+            Lost the phone and the recovery codes? Ask the bank.
+          </Typography>
+        </Stack>
+      </FormLayout>
+    );
   }
 
   return (

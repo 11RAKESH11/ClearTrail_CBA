@@ -9,11 +9,14 @@ import {
 } from 'react';
 import {
   api,
+  enterCode as apiEnterCode,
   onSessionChange,
   refreshSession,
   signIn as apiSignIn,
   signOut as apiSignOut,
+  type CodeNeeded,
   type SessionUser,
+  type UnfinishedSignIns,
 } from '../api/client';
 
 type AuthState =
@@ -21,27 +24,49 @@ type AuthState =
 
 interface AuthContextValue {
   state: AuthState;
-  signIn(email: string, password: string): Promise<SessionUser>;
+  signIn(email: string, password: string): Promise<SessionUser | CodeNeeded>;
+  enterCode(ticket: string, code: string): Promise<SessionUser>;
   signOut(): Promise<void>;
+  /** Set after signing in when somebody else may know the password. */
+  unfinished: UnfinishedSignIns | null;
+  clearUnfinished(): void;
   /** Reloads the signed-in user's details, for example after a password change. */
   reloadUser(): Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Kept for this browser tab, so that reloading the page does not hide the warning.
+const UNFINISHED = 'cleartrail-unfinished-sign-ins';
+const storedUnfinished = () =>
+  JSON.parse(sessionStorage.getItem(UNFINISHED) ?? 'null') as UnfinishedSignIns | null;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
+  const [unfinished, setUnfinished] = useState(storedUnfinished);
+
+  const clearUnfinished = useCallback(() => {
+    sessionStorage.removeItem(UNFINISHED);
+    setUnfinished(null);
+  }, []);
 
   useEffect(() => {
-    onSessionChange((user) =>
-      setState(user ? { status: 'signedIn', user } : { status: 'signedOut' }),
-    );
+    onSessionChange((user) => {
+      setState(user ? { status: 'signedIn', user } : { status: 'signedOut' });
+      if (!user) clearUnfinished();
+    });
     // Restore the session from the refresh cookie after a page reload.
     void refreshSession();
     return () => onSessionChange(null);
-  }, []);
+  }, [clearUnfinished]);
 
   const signIn = useCallback((email: string, password: string) => apiSignIn(email, password), []);
+  const enterCode = useCallback(async (ticket: string, code: string) => {
+    const session = await apiEnterCode(ticket, code);
+    sessionStorage.setItem(UNFINISHED, JSON.stringify(session.unfinished));
+    setUnfinished(session.unfinished);
+    return session.user;
+  }, []);
   const signOut = useCallback(() => apiSignOut(), []);
   const reloadUser = useCallback(async () => {
     const me = await api<SessionUser>('/me');
@@ -49,8 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ state, signIn, signOut, reloadUser }),
-    [state, signIn, signOut, reloadUser],
+    () => ({ state, signIn, enterCode, signOut, unfinished, clearUnfinished, reloadUser }),
+    [state, signIn, enterCode, signOut, unfinished, clearUnfinished, reloadUser],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

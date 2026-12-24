@@ -66,6 +66,8 @@ interface Overview {
   confirmed: number;
   inconclusive: number;
   suspiciousTransactions: number;
+  warnedPayments: number;
+  stoppedPayments: number;
   openAlerts: Record<RiskLevel, number>;
   alertAgeMedianSeconds: number | null;
   alertAgeP90Seconds: number | null;
@@ -94,6 +96,8 @@ type ActivityMetrics = Pick<
   | 'confirmed'
   | 'inconclusive'
   | 'suspiciousTransactions'
+  | 'warnedPayments'
+  | 'stoppedPayments'
   | 'dispositionMedianSeconds'
   | 'alertsByLevel'
   | 'daily'
@@ -534,6 +538,26 @@ function OverviewContent({
                 </Stack>
               </Paper>
             </Box>
+            <Paper sx={{ p: cardPadding }}>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                gap={1}
+                alignItems={{ sm: 'center' }}
+                justifyContent="space-between"
+              >
+                <Box>
+                  <Typography variant="h3">Payments stopped after a warning</Typography>
+                  <Typography variant="body2" sx={{ mt: 0.25 }}>
+                    Customers see a warning before a payment that is unusual for them.
+                  </Typography>
+                </Box>
+                <Typography sx={{ fontSize: '1.3rem', fontWeight: 600 }}>
+                  {data.warnedPayments
+                    ? `${number.format(data.stoppedPayments)} of ${number.format(data.warnedPayments)}`
+                    : 'No warnings'}
+                </Typography>
+              </Stack>
+            </Paper>
           </>
         )}
       </DashboardSection>

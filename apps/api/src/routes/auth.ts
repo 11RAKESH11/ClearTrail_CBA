@@ -1,19 +1,24 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { OCCUPATION_CODES, passwordProblem, type Role } from '@cleartrail/core';
 import { Router, type Request, type Response } from 'express';
+import type { Selectable } from 'kysely';
 import { z } from 'zod';
 import { writeAudit } from '../audit/audit';
+import { recordFailure, refuseLocked, type LoginFailureState } from '../auth/login-failures';
 import { authenticate, authOf } from '../auth/middleware';
 import { hashPassword, verifyDummy, verifyPassword } from '../auth/passwords';
 import { limitByIp, type SlidingWindowLimiter } from '../auth/rate-limit';
+import type { SecretBox } from '../auth/secret-box';
 import {
   ACCESS_TOKEN_SECONDS,
   hashRefreshToken,
   newRefreshToken,
   SESSION_SECONDS,
+  TICKET_SECONDS,
   type TokenService,
 } from '../auth/tokens';
-import type { Db, Executor } from '../db/database';
+import { checkCode, codeSchema, mustSetUpTwoStep, refuseCode, twoStepOf } from '../auth/two-step';
+import type { Db, DbTransaction, Executor, UsersTable } from '../db/database';
 import { readCookie } from '../http/cookies';
 import { AppError } from '../http/errors';
 import { parse, requestIdOf } from '../http/validate';
@@ -21,39 +26,16 @@ import { customerRisk } from '../monitoring/risk';
 
 export const REFRESH_COOKIE = 'ct_refresh';
 const COOKIE_PATH = '/api/v1/auth';
-const FAILURE_LIMIT = 5;
-const FAILURE_WINDOW_MS = 15 * 60 * 1000;
-const LOCK_MS = 15 * 60 * 1000;
 const MAX_UNKNOWN_LOGINS = 10_000;
-
-interface LoginFailureState {
-  failed_count: number;
-  failed_window_started_at: Date | null;
-  locked_until: Date | null;
-}
-
-function recordFailure(state: LoginFailureState | undefined, now: Date) {
-  const windowStartedAt = state?.failed_window_started_at;
-  const sameWindow =
-    windowStartedAt && now.getTime() - windowStartedAt.getTime() < FAILURE_WINDOW_MS;
-  const count = (sameWindow ? state.failed_count : 0) + 1;
-  const lockedUntil = count >= FAILURE_LIMIT ? new Date(now.getTime() + LOCK_MS) : null;
-  return {
-    count,
-    state: {
-      failed_count: lockedUntil ? 0 : count,
-      failed_window_started_at: lockedUntil ? null : sameWindow ? windowStartedAt : now,
-      locked_until: lockedUntil,
-    },
-  };
-}
 
 export interface AuthRouteDeps {
   db: Db;
   tokens: TokenService;
+  secrets: SecretBox;
   appOrigin: string;
   cookieSecure: boolean;
   loginLimiter: SlidingWindowLimiter;
+  codeLimiter: SlidingWindowLimiter;
   registerLimiter: SlidingWindowLimiter;
 }
 
@@ -72,6 +54,8 @@ const registerSchema = z
 
 const loginSchema = z.object({ email, password: z.string().min(1).max(1024) }).strict();
 
+const codeLoginSchema = z.object({ ticket: z.string().max(2000), code: codeSchema }).strict();
+
 const changePasswordSchema = z
   .object({ currentPassword: z.string().min(1).max(1024), newPassword: z.string().max(1024) })
   .strict();
@@ -82,6 +66,8 @@ interface PublicUser {
   fullName: string;
   role: Role;
   mustChangePassword: boolean;
+  /** Two-step sign-in is compulsory for this member of staff, and still off. */
+  mustSetUpTwoStep: boolean;
 }
 
 function checkPassword(password: string, field: string) {
@@ -139,6 +125,63 @@ export function authRoutes(deps: AuthRouteDeps): Router {
       })
       .execute();
     return refreshToken;
+  }
+
+  /** Every step was right: forgets earlier failures and starts the sign-in. */
+  async function completeSignIn(
+    trx: DbTransaction,
+    user: Selectable<UsersTable> & { must_set_up_two_step: boolean },
+    signIn: { familyId: string; now: Date; requestId: string; secondStep?: string },
+  ) {
+    const { familyId, now, requestId, secondStep } = signIn;
+    await trx
+      .updateTable('users')
+      .set({ failed_count: 0, failed_window_started_at: null, locked_until: null })
+      .where('id', '=', user.id)
+      .execute();
+    const expiresAt = new Date(now.getTime() + SESSION_SECONDS * 1000);
+    const refreshToken = await startSession(trx, user.id, familyId, expiresAt);
+    await writeAudit(trx, {
+      actorId: user.id,
+      action: 'auth.login_succeeded',
+      resourceType: 'user',
+      resourceId: user.id,
+      metadata: secondStep ? { secondStep } : {},
+      requestId,
+    });
+    const publicUser: PublicUser = {
+      id: user.id,
+      email: user.email,
+      fullName: user.full_name,
+      role: user.role,
+      mustChangePassword: user.must_change_password,
+      mustSetUpTwoStep: user.must_set_up_two_step,
+    };
+    return { kind: 'signedIn' as const, user: publicUser, familyId, refreshToken, expiresAt };
+  }
+
+  /**
+   * The times since the last sign-in that somebody typed the right password but never a right
+   * code. If that was not the user, somebody else knows the password.
+   */
+  async function unfinishedSignIns(trx: DbTransaction, userId: string, familyId: string) {
+    const rows = await trx
+      .selectFrom('audit_log')
+      .select('created_at')
+      .where('actor_id', '=', userId)
+      .where('action', '=', 'auth.password_accepted')
+      .where('resource_id', '!=', familyId)
+      .where('seq', '>', (eb) =>
+        eb
+          .selectFrom('audit_log as last')
+          .select((max) => max.fn.coalesce(max.fn.max('last.seq'), max.lit(0)).as('seq'))
+          .where('last.actor_id', '=', userId)
+          .where('last.action', '=', 'auth.login_succeeded'),
+      )
+      .orderBy('seq', 'desc')
+      .limit(100)
+      .execute();
+    return rows[0] ? { count: rows.length, lastAt: rows[0].created_at } : null;
   }
 
   async function sessionResponse(user: PublicUser, familyId: string) {
@@ -223,6 +266,7 @@ export function authRoutes(deps: AuthRouteDeps): Router {
       const user = await trx
         .selectFrom('users')
         .selectAll()
+        .select(mustSetUpTwoStep.as('must_set_up_two_step'))
         .where('email', '=', body.email)
         .forUpdate()
         .executeTakeFirst();
@@ -282,45 +326,75 @@ export function authRoutes(deps: AuthRouteDeps): Router {
         return { kind: 'failed' as const };
       }
 
-      await trx
-        .updateTable('users')
-        .set({ failed_count: 0, failed_window_started_at: null, locked_until: null })
-        .where('id', '=', user.id)
-        .execute();
       const familyId = randomUUID();
-      const expiresAt = new Date(now.getTime() + SESSION_SECONDS * 1000);
-      const refreshToken = await startSession(trx, user.id, familyId, expiresAt);
-      await writeAudit(trx, {
-        actorId: user.id,
-        action: 'auth.login_succeeded',
-        resourceType: 'user',
-        resourceId: user.id,
-        requestId,
-      });
-      const publicUser: PublicUser = {
-        id: user.id,
-        email: user.email,
-        fullName: user.full_name,
-        role: user.role,
-        mustChangePassword: user.must_change_password,
-      };
-      return { kind: 'ok' as const, user: publicUser, familyId, refreshToken, expiresAt };
+      if (await twoStepOf(trx, user.id)) {
+        // Earlier failures still count: guesses at the code must not start again from zero.
+        await writeAudit(trx, {
+          actorId: user.id,
+          action: 'auth.password_accepted',
+          resourceType: 'session',
+          resourceId: familyId,
+          requestId,
+        });
+        const ticket = { userId: user.id, familyId, version: user.version };
+        return { kind: 'codeNeeded' as const, ticket };
+      }
+      return completeSignIn(trx, user, { familyId, now, requestId });
     });
 
-    if (outcome.kind === 'locked') {
-      const wait = Math.ceil((outcome.until.getTime() - now.getTime()) / 1000);
-      res.setHeader('Retry-After', String(wait));
-      throw new AppError(
-        429,
-        'ACCOUNT_LOCKED',
-        'Too many failed attempts. Please try again later.',
-      );
-    }
+    if (outcome.kind === 'locked') refuseLocked(res, outcome.until, now);
     if (outcome.kind === 'failed') {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'The email or password is incorrect.');
     }
+    if (outcome.kind === 'codeNeeded') {
+      const ticket = await tokens.signTicket(outcome.ticket);
+      res.json({ codeNeeded: true, ticket, expiresIn: TICKET_SECONDS });
+      return;
+    }
     setRefreshCookie(res, outcome.refreshToken, outcome.expiresAt);
     res.json(await sessionResponse(outcome.user, outcome.familyId));
+  });
+
+  router.post('/login/code', limitByIp(deps.codeLimiter), async (req, res) => {
+    const body = parse(codeLoginSchema, req.body);
+    const now = new Date();
+    const requestId = requestIdOf(req);
+    const ticket = await tokens.verifyTicket(body.ticket);
+
+    const outcome = await db.transaction().execute(async (trx) => {
+      if (!ticket) return { kind: 'signInAgain' as const };
+      const { userId, familyId, version } = ticket;
+      const user = await trx
+        .selectFrom('users')
+        .selectAll()
+        .select(mustSetUpTwoStep.as('must_set_up_two_step'))
+        .where('id', '=', userId)
+        .where('version', '=', version)
+        .where('status', '=', 'ACTIVE')
+        .forUpdate()
+        .executeTakeFirst();
+      // A ticket starts one sign-in only.
+      const started = await trx
+        .selectFrom('sessions')
+        .select('id')
+        .where('family_id', '=', familyId)
+        .executeTakeFirst();
+      if (!user || started) return { kind: 'signInAgain' as const };
+
+      const attempt = { userId, code: body.code, now, requestId };
+      const check = await checkCode(trx, deps.secrets, attempt);
+      if (check.kind !== 'right') return check;
+      const unfinished = await unfinishedSignIns(trx, userId, familyId);
+      const signIn = { familyId, now, requestId, secondStep: check.code };
+      return { ...(await completeSignIn(trx, user, signIn)), unfinished };
+    });
+
+    if (outcome.kind !== 'signedIn') return refuseCode(res, outcome, now);
+    setRefreshCookie(res, outcome.refreshToken, outcome.expiresAt);
+    res.json({
+      ...(await sessionResponse(outcome.user, outcome.familyId)),
+      unfinished: outcome.unfinished,
+    });
   });
 
   router.post('/refresh', async (req, res) => {
@@ -342,6 +416,7 @@ export function authRoutes(deps: AuthRouteDeps): Router {
       const user = await trx
         .selectFrom('users')
         .select(['id', 'email', 'full_name', 'role', 'status', 'must_change_password'])
+        .select(mustSetUpTwoStep.as('must_set_up_two_step'))
         .where('id', '=', session.user_id)
         .forUpdate()
         .executeTakeFirst();
@@ -392,6 +467,7 @@ export function authRoutes(deps: AuthRouteDeps): Router {
           fullName: user.full_name,
           role: user.role,
           mustChangePassword: user.must_change_password,
+          mustSetUpTwoStep: user.must_set_up_two_step,
         },
       };
     });
@@ -444,7 +520,7 @@ export function authRoutes(deps: AuthRouteDeps): Router {
 
   router.post(
     '/change-password',
-    authenticate(db, tokens, { allowPasswordChange: true }),
+    authenticate(db, tokens, { allowPasswordChange: true, allowTwoStepSetUp: true }),
     async (req, res) => {
       const auth = authOf(req);
       const body = parse(changePasswordSchema, req.body);
@@ -502,7 +578,8 @@ export function authRoutes(deps: AuthRouteDeps): Router {
 
 export function meRoutes(db: Db, tokens: TokenService): Router {
   const router = Router();
-  router.get('/', authenticate(db, tokens, { allowPasswordChange: true }), async (req, res) => {
+  const allowed = { allowPasswordChange: true, allowTwoStepSetUp: true };
+  router.get('/', authenticate(db, tokens, allowed), async (req, res) => {
     const auth = authOf(req);
     const user = await db
       .selectFrom('users')
@@ -515,6 +592,7 @@ export function meRoutes(db: Db, tokens: TokenService): Router {
         'users.must_change_password',
         'customers.id as customer_id',
       ])
+      .select(mustSetUpTwoStep.as('must_set_up_two_step'))
       .where('users.id', '=', auth.userId)
       .executeTakeFirstOrThrow();
     res.json({
@@ -523,6 +601,7 @@ export function meRoutes(db: Db, tokens: TokenService): Router {
       fullName: user.full_name,
       role: user.role,
       mustChangePassword: user.must_change_password,
+      mustSetUpTwoStep: user.must_set_up_two_step,
       customerId: user.customer_id,
     });
   });

@@ -25,6 +25,20 @@ The API and worker connect as `cleartrail_app`. The migration service uses the d
 
 Stop the stack with `docker compose --env-file .env.demo -f docker-compose.demo.yml down`. Its database and TLS volumes persist for the next rehearsal.
 
+## Two-step sign-in
+
+The codes of [two-step sign-in](two-step-sign-in.md) depend on the time. Let the host set its clock automatically.
+
+The keys of the phones are encrypted with a key made from `CLEARTRAIL_JWT_SECRET`. A restored database needs the same secret, so keep it with the backups, but not in the same place. With another secret, codes from phones no longer work. Everybody can then sign in with a recovery code and set it up again.
+
+If the only administrator has lost the phone and all recovery codes, turn it off for them in the database:
+
+```powershell
+docker compose --env-file .env.demo -f docker-compose.demo.yml exec db psql -U cleartrail_owner -d cleartrail_demo -c "delete from two_step_sign_in where user_id = (select id from users where email = 'admin@demobank.test')"
+```
+
+In the development version, use `docker compose exec db psql -U cleartrail -d cleartrail -c` with the same statement.
+
 ## Daily backup and audit checkpoint
 
 Run the backup during each demonstration day, or have the host scheduler run it daily while the database is available. The optional argument selects the output directory. The default is `backups` in the repository root.

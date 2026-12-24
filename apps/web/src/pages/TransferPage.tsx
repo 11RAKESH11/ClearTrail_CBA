@@ -5,6 +5,7 @@ import {
   rupeesToPaise,
   TRANSFER_PURPOSES,
   type Beneficiary,
+  type PaymentWarningAnswer,
   type TransactionReceipt,
   type TransferPurpose,
 } from '@cleartrail/core';
@@ -31,9 +32,11 @@ import { Link as RouterLink } from 'react-router';
 import { accountQueryKey, accountTypeLabel, useAccounts, type Account } from '../api/accounts';
 import { api, ApiError } from '../api/client';
 import { usePayeeNameCheck } from '../api/payeeNames';
+import { usePaymentCheck } from '../api/paymentWarnings';
 import { useUser } from '../auth/AuthProvider';
 import { PageHeader } from '../components/Page';
 import { nameCheckText, PaymentNameWarning } from '../components/PayeeName';
+import { PaymentWarning, StoppedPayment } from '../components/PaymentWarning';
 import { UiIcon } from '../components/UiIcon';
 
 const purposeLabels: Record<TransferPurpose, string> = {
@@ -156,6 +159,8 @@ export function TransferPage() {
   const [amountError, setAmountError] = useState('');
   const [review, setReview] = useState<ReviewedTransfer | null>(null);
   const [receipt, setReceipt] = useState<TransactionReceipt | null>(null);
+  /** The amount of a payment the customer decided not to make after a warning. */
+  const [stoppedPaise, setStoppedPaise] = useState<number | null>(null);
 
   const sources =
     accounts.data?.accounts.filter((a) => !a.closedAt && a.restriction === 'NONE') ?? [];
@@ -206,8 +211,16 @@ export function TransferPage() {
         title="Transfer"
         description="Move money between your accounts or send it to a saved payee."
       />
-      <TransferProgress current={receipt ? 'Receipt' : review ? 'Review' : 'Details'} />
-      {receipt ? (
+      {stoppedPaise === null && (
+        <TransferProgress current={receipt ? 'Receipt' : review ? 'Review' : 'Details'} />
+      )}
+      {stoppedPaise !== null ? (
+        <StoppedPayment
+          amountPaise={stoppedPaise}
+          focusHeading={focusStepHeading}
+          onAgain={() => setStoppedPaise(null)}
+        />
+      ) : receipt ? (
         <Paper sx={{ p: { xs: 2, sm: 3 } }}>
           <Stack spacing={2.5}>
             <Box sx={{ p: 2.5, bgcolor: '#e4f6ee', borderRadius: 1.25 }}>
@@ -253,6 +266,11 @@ export function TransferPage() {
         <TransferReview
           transfer={review}
           edit={() => setReview(null)}
+          onStopped={() => {
+            setReview(null);
+            setStoppedPaise(review.body.amountPaise);
+            setAmount('');
+          }}
           onPosted={(result) => {
             setReview(null);
             setReceipt(result);
@@ -451,24 +469,31 @@ export function TransferPage() {
 function TransferReview({
   transfer,
   edit,
+  onStopped,
   onPosted,
 }: {
   transfer: ReviewedTransfer;
   edit(): void;
+  onStopped(): void;
   onPosted(receipt: TransactionReceipt): void;
 }) {
+  const { payee } = transfer;
+  const nameCheck = usePayeeNameCheck(payee);
+  const { warning, checking } = usePaymentCheck(transfer, payee !== null);
+  const [answer, setAnswer] = useState<PaymentWarningAnswer | null>(null);
   const posting = useMutation({
-    mutationFn: () =>
+    mutationFn: (body: object) =>
       api<TransactionReceipt>('/transfers', {
         method: 'POST',
-        body: transfer.body,
+        body,
         idempotencyKey: transfer.idempotencyKey,
       }),
     onSuccess: onPosted,
     retry: false,
   });
-  const { payee } = transfer;
-  const nameCheck = usePayeeNameCheck(payee);
+  const wrongName = payee && nameCheck.result === 'NO_MATCH' ? payee.name : null;
+  const warned = warning !== null || wrongName !== null;
+  const canStop = warned && posting.isIdle;
   const error = posting.error instanceof ApiError ? posting.error : null;
   const uncertain = posting.isError && (!error || error.status === 0 || error.status >= 500);
 
@@ -527,7 +552,18 @@ function TransferReview({
             <Typography component="dd">{purposeLabels[transfer.body.purposeCode]}</Typography>
           </Box>
         </Box>
-        {payee && nameCheck.result === 'NO_MATCH' && <PaymentNameWarning name={payee.name} />}
+        {warning ? (
+          <PaymentWarning
+            warning={warning}
+            amountPaise={transfer.body.amountPaise}
+            wrongName={wrongName}
+            answer={answer}
+            disabled={!posting.isIdle}
+            onAnswer={setAnswer}
+          />
+        ) : (
+          wrongName && <PaymentNameWarning name={wrongName} />
+        )}
         {posting.isError && (
           <Alert severity="error">
             {uncertain
@@ -544,16 +580,31 @@ function TransferReview({
           </Alert>
         )}
         <Stack direction={{ xs: 'column', sm: 'row-reverse' }} justifyContent="flex-start" gap={1}>
+          {canStop && (
+            <Button variant="contained" onClick={onStopped}>
+              Do not pay
+            </Button>
+          )}
           <Button
-            variant="contained"
-            onClick={() => posting.mutate()}
-            disabled={posting.isPending || nameCheck.checking}
+            variant={canStop ? 'outlined' : 'contained'}
+            onClick={() =>
+              // A retry repeats the first request exactly. The server refuses anything else.
+              posting.mutate(
+                posting.variables ?? {
+                  ...transfer.body,
+                  ...(warning && { warning: { id: warning.id, answer } }),
+                },
+              )
+            }
+            disabled={
+              posting.isPending || nameCheck.checking || checking || (warning !== null && !answer)
+            }
           >
             {posting.isPending
               ? 'Submitting…'
               : uncertain
                 ? 'Retry transfer'
-                : nameCheck.result === 'NO_MATCH'
+                : warned
                   ? 'Pay anyway'
                   : 'Confirm transfer'}
           </Button>

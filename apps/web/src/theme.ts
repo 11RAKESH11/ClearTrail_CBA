@@ -85,7 +85,9 @@ export const theme = createTheme({
         rounded: { borderRadius: 12 },
       },
     },
-    MuiDialog: { styleOverrides: { paper: { borderRadius: 14 } } },
+    MuiDialog: {
+      styleOverrides: { paper: { borderRadius: 14, '&:focus-visible': { outline: 'none' } } },
+    },
     MuiMenu: {
       styleOverrides: {
         paper: { marginTop: 4, borderRadius: 10, boxShadow: '0 12px 28px rgba(16,24,40,0.12)' },
@@ -94,7 +96,9 @@ export const theme = createTheme({
     MuiMenuItem: { styleOverrides: { root: { fontSize: '0.875rem' } } },
     MuiListItemButton: { styleOverrides: { root: { borderRadius: 8 } } },
     MuiChip: { styleOverrides: { root: { borderRadius: 6, fontWeight: 550 } } },
-    MuiAlert: { styleOverrides: { root: { alignItems: 'flex-start', borderRadius: 10 } } },
+    MuiAlert: {
+      styleOverrides: { root: { alignItems: 'flex-start', borderRadius: 10, color: '#000000' } },
+    },
     MuiTableCell: {
       styleOverrides: {
         root: { borderColor: '#eceef2', fontSize: '0.875rem', fontVariantNumeric: 'tabular-nums' },
@@ -114,7 +118,10 @@ export const theme = createTheme({
     MuiDialogTitle: {
       styleOverrides: { root: { fontSize: '1.125rem', padding: '20px 24px 8px' } },
     },
-    MuiDialogActions: { styleOverrides: { root: { padding: '12px 24px 20px' } } },
+    MuiDialogActions: {
+      // Buttons that do not fit next to each other go below each other, the main one on top.
+      styleOverrides: { root: { flexWrap: 'wrap-reverse', rowGap: 8, padding: '12px 24px 20px' } },
+    },
     MuiLink: { defaultProps: { underline: 'hover' } },
     MuiTab: {
       styleOverrides: {
