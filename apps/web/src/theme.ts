@@ -2,6 +2,14 @@ import { createTheme } from '@mui/material/styles';
 
 const border = '#e4e7ec';
 
+const textFont = '"DM Sans Variable", "Segoe UI", system-ui, -apple-system, sans-serif';
+
+/** For amounts: digits of one width, so that they line up. See digits.css. */
+export const digits = {
+  fontFamily: `"Inter Digits", ${textFont}`,
+  fontVariantNumeric: 'tabular-nums',
+};
+
 export const theme = createTheme({
   palette: {
     primary: { main: '#3550dc', dark: '#2a40b8', light: '#eef2ff', contrastText: '#ffffff' },
@@ -16,24 +24,24 @@ export const theme = createTheme({
   },
   shape: { borderRadius: 8 },
   typography: {
-    fontFamily: '"Inter Variable", "Segoe UI", system-ui, -apple-system, sans-serif',
+    fontFamily: textFont,
     fontSize: 14,
     h1: {
-      fontSize: 'clamp(1.375rem, 1.3rem + 0.4vw, 1.625rem)',
+      fontSize: 'clamp(1.5rem, 1.4rem + 0.45vw, 1.75rem)',
       fontWeight: 600,
       lineHeight: 1.25,
-      letterSpacing: '-0.022em',
+      letterSpacing: '-0.015em',
     },
-    h2: { fontSize: '1.0625rem', fontWeight: 600, lineHeight: 1.4, letterSpacing: '-0.012em' },
-    h3: { fontSize: '0.9375rem', fontWeight: 600, lineHeight: 1.45, letterSpacing: '-0.006em' },
-    h4: { fontWeight: 600, letterSpacing: '-0.022em' },
-    h5: { fontWeight: 600, letterSpacing: '-0.018em' },
-    h6: { fontWeight: 600, letterSpacing: '-0.012em' },
+    h2: { fontSize: '1.125rem', fontWeight: 600, lineHeight: 1.4, letterSpacing: '-0.005em' },
+    h3: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.45, letterSpacing: 0 },
+    h4: { fontWeight: 600, letterSpacing: '-0.015em' },
+    h5: { fontWeight: 600, letterSpacing: '-0.01em' },
+    h6: { fontWeight: 600, letterSpacing: '-0.005em' },
     body1: { fontSize: '0.9375rem', lineHeight: 1.55 },
     body2: { fontSize: '0.875rem', lineHeight: 1.5 },
     caption: { fontSize: '0.8125rem', lineHeight: 1.45 },
     overline: {
-      fontSize: '0.75rem',
+      fontSize: '0.8125rem',
       fontWeight: 500,
       letterSpacing: 0,
       lineHeight: 1.6,
@@ -101,7 +109,8 @@ export const theme = createTheme({
     },
     MuiTableCell: {
       styleOverrides: {
-        root: { borderColor: '#eceef2', fontSize: '0.875rem', fontVariantNumeric: 'tabular-nums' },
+        root: { borderColor: '#eceef2', fontSize: '0.875rem' },
+        alignRight: digits,
         sizeSmall: { padding: '11px 16px' },
         head: {
           fontSize: '0.8125rem',

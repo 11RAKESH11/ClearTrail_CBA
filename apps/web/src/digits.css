@@ -1,0 +1,12 @@
+/*
+ * Digits of one width, so that amounts below each other line up. DM Sans has none: its 1 is half as
+ * wide as its 8. Only the digits and the signs around them come from Inter, never a word.
+ */
+@font-face {
+  font-family: 'Inter Digits';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+2B-2E, U+30-39, U+2212;
+}
