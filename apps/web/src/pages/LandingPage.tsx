@@ -366,9 +366,9 @@ export function LandingPage() {
             sx={{
               ...listReset,
               display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              columnGap: 4,
-              rowGap: 7,
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' },
+              columnGap: { xs: 3, md: 4 },
+              rowGap: { xs: 5, md: 7 },
             }}
           >
             {PROTECTIONS.map(({ title, text, image, ...size }) => (
@@ -376,11 +376,11 @@ export function LandingPage() {
                 {/* A short picture stands in the middle. A long one runs out at the bottom. */}
                 <Box
                   sx={{
-                    aspectRatio: '4 / 3',
+                    aspectRatio: { xs: '5 / 4', md: '4 / 3' },
                     overflow: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
-                    p: '9.5% 11%',
+                    p: { xs: '6%', md: '9.5% 11%' },
                     bgcolor: '#eef2ff',
                     borderRadius: '12px',
                   }}
@@ -395,7 +395,7 @@ export function LandingPage() {
                 >
                   {title}
                 </Typography>
-                <Typography sx={{ maxWidth: '52ch' }}>{text}</Typography>
+                <Typography sx={{ maxWidth: '52ch', textWrap: 'pretty' }}>{text}</Typography>
               </Box>
             ))}
           </Box>
