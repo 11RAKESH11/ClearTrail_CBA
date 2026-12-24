@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { jsonResponse, mockApi, renderApp } from './test/render';
+import { greeting, jsonResponse, mockApi, renderApp } from './test/render';
 
 const asha = {
   id: 'u1',
@@ -55,7 +55,7 @@ describe('landing page', () => {
     const { fetchMock } = mockApi({ 'POST /auth/refresh': () => jsonResponse(200, session(asha)) });
     vi.stubGlobal('fetch', fetchMock);
     renderApp(<App />, '/');
-    expect(await screen.findByRole('heading', { name: 'Welcome, Asha' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: greeting('Asha') })).toBeInTheDocument();
     expect(screen.queryByText('Follow the money. Find the risk.')).not.toBeInTheDocument();
   });
 
@@ -93,7 +93,7 @@ describe('sign-in flow', () => {
     await user.type(screen.getByLabelText(/^password/i), 'a long test passphrase');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByRole('heading', { name: 'Welcome, Asha' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: greeting('Asha') })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('Transfer');
     expect(nav).not.toHaveTextContent('Staff users');

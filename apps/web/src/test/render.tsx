@@ -28,6 +28,10 @@ export function jsonResponse(status: number, body?: unknown): Response {
   });
 }
 
+/** The heading of the start page, whatever time of the day it is. */
+export const greeting = (firstName: string) =>
+  new RegExp(`^Good (morning|afternoon|evening), ${firstName}$`);
+
 /** A fetch mock that answers by "METHOD path" and records calls. */
 export function mockApi(routes: Record<string, (body: unknown) => Response>) {
   const calls: { key: string; body: unknown; headers: Record<string, string> }[] = [];

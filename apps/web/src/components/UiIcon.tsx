@@ -31,6 +31,8 @@ const paths = {
   bell: 'M18 9a6 6 0 0 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9Zm-4.3 11a2 2 0 0 1-3.4 0',
   chevronDown: 'm6 9 6 6 6-6',
   arrowRight: 'M4 12h15m-6-6 6 6-6 6',
+  moneyIn: 'M17 7 7 17m9 0H7V8',
+  moneyOut: 'M7 17 17 7M8 7h9v9',
   menu: 'M4 6h16M4 12h16M4 18h16',
   close: 'm6 6 12 12M18 6 6 18',
   lock: 'M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Zm6 4v2',

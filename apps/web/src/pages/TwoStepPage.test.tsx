@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
-import { jsonResponse, mockApi, renderApp } from '../test/render';
+import { greeting, jsonResponse, mockApi, renderApp } from '../test/render';
 
 const asha = {
   id: 'u1',
@@ -28,7 +28,7 @@ function open(path: string, routes: Routes) {
   return { user: userEvent.setup(), sent };
 }
 
-const heading = (name: string) => screen.findByRole('heading', { name });
+const heading = (name: string | RegExp) => screen.findByRole('heading', { name });
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
 afterEach(() => {
@@ -101,7 +101,7 @@ describe('signing in with a code', () => {
     renderApp(<App />, '/');
     await user.click(await screen.findByRole('button', { name: 'It was me' }));
     expect(sessionStorage).toHaveLength(0);
-    expect(await heading('Welcome, Asha')).toBeInTheDocument();
+    expect(await heading(greeting('Asha'))).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(sent('POST /auth/login/code')).toEqual([{ ticket: 'ticket-1', code: codes[0] }]);
   });
@@ -180,7 +180,7 @@ describe('two-step sign-in page', () => {
         .map((item) => item.textContent),
     ).toEqual(codes);
     await user.click(button('I have saved them'));
-    expect(await heading('Welcome, Asha')).toBeInTheDocument();
+    expect(await heading(greeting('Asha'))).toBeInTheDocument();
     expect(screen.getByText(/Two-step sign-in is on\./)).toBeInTheDocument();
     expect(sent('POST /auth/two-step/confirm')).toEqual([{ code: '123456' }]);
   });
