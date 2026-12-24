@@ -40,6 +40,7 @@ export const riseUp = keyframes`
   from { opacity: 0; transform: translateY(70px) scale(0.96); animation-timing-function: ease-out; }
   50% { opacity: 1; }
 `;
+export const fallBehind = keyframes`to { opacity: 0; transform: translateY(90px) scale(0.94); }`;
 export const slideUp = keyframes`
   from { transform: translateY(26px); }
   to { transform: translateY(-18px); }
