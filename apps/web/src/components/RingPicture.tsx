@@ -278,7 +278,7 @@ export function RingPicture({ members, payments }: Pick<RingDetail, 'members' | 
             markerUnits="userSpaceOnUse"
             orient="auto"
           >
-            <path d="M0 0 10 5 0 10z" fill="#3550dc" />
+            <path d="M0 0 10 5 0 10z" fill="#6a39f5" />
           </marker>
         </defs>
         {links.map(({ from, to, path }) => (
@@ -286,7 +286,7 @@ export function RingPicture({ members, payments }: Pick<RingDetail, 'members' | 
             key={`${from} ${to}`}
             d={path}
             fill="none"
-            stroke="#3550dc"
+            stroke="#6a39f5"
             strokeWidth="2"
             markerEnd={`url(#${arrow})`}
             opacity={dimmed(from, to)}

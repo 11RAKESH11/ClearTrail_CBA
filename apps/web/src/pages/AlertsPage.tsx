@@ -39,6 +39,7 @@ import { UnseenDot } from '../components/AlertBell';
 import { AlertDetailPanel, AlertLevel, AlertStatusChip } from '../components/AlertDetailPanel';
 import { StatusChip, StatusTabs } from '../components/Page';
 import { unusualLabel } from '../components/UnusualScore';
+import { digits } from '../theme';
 
 const FILTER_KEYS = [
   'status',
@@ -170,7 +171,11 @@ function AssignedCases() {
                 {cases.data.items.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell component="th" scope="row">
-                      <Button component={Link} to={`/cases?caseId=${item.id}`}>
+                      <Button
+                        component={Link}
+                        to={`/cases?caseId=${item.id}`}
+                        sx={{ p: 0, minWidth: 0, minHeight: 24, whiteSpace: 'nowrap' }}
+                      >
                         {item.number}
                       </Button>
                     </TableCell>
@@ -574,7 +579,7 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
                       onClick={() => openAlert(alert.id)}
                       sx={{
                         cursor: 'pointer',
-                        ...(unseen.has(alert.id) && { bgcolor: '#f5f7ff' }),
+                        ...(unseen.has(alert.id) && { bgcolor: '#f8f6ff' }),
                       }}
                     >
                       <TableCell component="th" scope="row">
@@ -585,7 +590,7 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
                             minWidth: 0,
                             minHeight: 24,
                             textAlign: 'left',
-                            overflowWrap: 'anywhere',
+                            overflowWrap: 'break-word',
                             '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
                           }}
                         >
@@ -639,7 +644,7 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
                           </Box>
                         </Stack>
                       </TableCell>
-                      <TableCell sx={{ ...compactCell, fontVariantNumeric: 'tabular-nums' }}>
+                      <TableCell sx={{ ...compactCell, ...digits }}>
                         {alert.unusualPercentile == null
                           ? 'Not yet'
                           : unusualLabel(alert.unusualPercentile)}
@@ -664,7 +669,7 @@ export function AlertsPage({ ownWork = false }: { ownWork?: boolean } = {}) {
                                 height: 24,
                                 fontSize: '0.6875rem',
                                 fontWeight: 600,
-                                bgcolor: '#e4e9ff',
+                                bgcolor: '#e6deff',
                                 color: 'primary.dark',
                               }}
                             >

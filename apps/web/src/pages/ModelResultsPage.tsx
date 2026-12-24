@@ -21,6 +21,7 @@ import {
   type Method,
   type ModelTest,
 } from '../modelResults';
+import { digits } from '../theme';
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 const methods = Object.keys(METHOD_NAMES) as Method[];
@@ -29,7 +30,7 @@ const ringMethods = Object.keys(RING_METHOD_NAMES) as (keyof typeof RING_METHOD_
 function Share({ value }: { value: number }) {
   return (
     <Stack direction="row" alignItems="center" spacing={1.25}>
-      <Box component="span" sx={{ width: 40, fontVariantNumeric: 'tabular-nums' }}>
+      <Box component="span" sx={{ width: 40, ...digits }}>
         {percent(value)}
       </Box>
       <Box
@@ -76,7 +77,7 @@ function TestResult({ title, test, text }: { title: string; test: ModelTest; tex
             {methods.map((method) => {
               const tested = method === test.candidate;
               return (
-                <TableRow key={method} sx={tested ? { bgcolor: '#f5f7ff' } : undefined}>
+                <TableRow key={method} sx={tested ? { bgcolor: '#f8f6ff' } : undefined}>
                   <TableCell component="th" scope="row" sx={{ fontWeight: tested ? 600 : 400 }}>
                     {METHOD_NAMES[method]}
                     {tested && ' (model being tested)'}
@@ -172,7 +173,7 @@ export function ModelResultsPage() {
                       const { found, opened, wrong } = RING_TEST.methods[method];
                       const tested = method === 'finder';
                       return (
-                        <TableRow key={method} sx={tested ? { bgcolor: '#f5f7ff' } : undefined}>
+                        <TableRow key={method} sx={tested ? { bgcolor: '#f8f6ff' } : undefined}>
                           <TableCell
                             component="th"
                             scope="row"

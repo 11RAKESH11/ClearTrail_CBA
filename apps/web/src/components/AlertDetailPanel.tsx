@@ -43,6 +43,7 @@ import { PayerWasWarned } from './PaymentWarning';
 import { ReportedPayment } from './ReportedPayment';
 import { UiIcon } from './UiIcon';
 import { UnusualScore } from './UnusualScore';
+import { digits } from '../theme';
 
 function transactionLabel(type: string) {
   return type.charAt(0) + type.slice(1).toLowerCase();
@@ -76,10 +77,10 @@ export function AlertLevel({ level }: { level: RiskLevel }) {
 }
 
 const statusColors: Record<AlertStatus, { bgcolor: string; color: string }> = {
-  NEW: { bgcolor: '#eef2ff', color: '#2a40b8' },
+  NEW: { bgcolor: 'primary.light', color: 'primary.dark' },
   IN_REVIEW: { bgcolor: '#e6f3fb', color: '#175c87' },
   PENDING_APPROVAL: { bgcolor: '#fef7dc', color: '#7a4d05' },
-  ESCALATED: { bgcolor: '#f3edfd', color: '#6330ad' },
+  ESCALATED: { bgcolor: '#1f2430', color: '#ffffff' },
   CLOSED: { bgcolor: '#f2f4f7', color: '#000000' },
 };
 
@@ -87,7 +88,7 @@ export function AlertStatusChip({ status }: { status: AlertStatus }) {
   return <Chip size="small" label={ALERT_STATUSES[status]} sx={statusColors[status]} />;
 }
 
-const segmentColors = ['#2a40b8', '#5d74ee', '#8fa2ff', '#b9c5ff'];
+const segmentColors = ['#5226cf', '#8a63ff', '#a98cff', '#cbb9ff'];
 
 function readableValue(key: string, value: unknown): string {
   if (value === null || value === undefined) return 'Unavailable';
@@ -263,7 +264,13 @@ function EvaluationEvidence({
             </Typography>
             <Typography
               component="h3"
-              sx={{ m: 0, fontSize: '1.5rem', fontWeight: 600, letterSpacing: '-0.025em' }}
+              sx={{
+                ...digits,
+                m: 0,
+                fontSize: '1.5rem',
+                fontWeight: 600,
+                letterSpacing: '-0.025em',
+              }}
             >
               {formatPaise(evaluation.amountPaise)}
             </Typography>
@@ -377,7 +384,7 @@ function TransactionTimeline({
                   useFlexGap
                 >
                   <Typography fontWeight={600}>{transactionLabel(row.type)}</Typography>
-                  <Typography fontWeight={600} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                  <Typography fontWeight={600} sx={digits}>
                     {formatPaise(row.amountPaise)}
                   </Typography>
                 </Stack>

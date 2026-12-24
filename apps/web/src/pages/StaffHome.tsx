@@ -21,7 +21,7 @@ import { CASE_STATUSES, type CaseStatus } from '../api/cases';
 import { api } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
 import { AlertLevel, AlertStatusChip } from '../components/AlertDetailPanel';
-import { EmptyState, Section, StatusChip } from '../components/Page';
+import { EmptyState, frame, framed, Section, StatusChip } from '../components/Page';
 import { UiIcon } from '../components/UiIcon';
 import type { PageKey } from '../navigation';
 
@@ -51,28 +51,38 @@ function StatCard({
   alarming?: boolean;
 }) {
   return (
-    <Paper sx={{ minWidth: 0, overflow: 'hidden' }}>
+    <Paper sx={{ ...frame, p: 0, overflow: 'hidden' }}>
       <ListItemButton
         component={Link}
         to={to}
-        sx={{ display: 'block', borderRadius: 0, p: { xs: 2, sm: 2.5 }, height: '100%' }}
+        sx={{
+          flexDirection: 'column',
+          alignItems: 'stretch',
+          borderRadius: 0,
+          p: 1,
+          height: '100%',
+        }}
       >
-        <Typography variant="body2" color="text.secondary">
+        <Typography component="span" sx={{ px: 1.5, pt: 0.75, pb: 1.25, fontWeight: 500 }}>
           {label}
         </Typography>
-        <Typography
+        <Paper
           component="p"
           sx={{
-            mt: 0.5,
+            ...framed,
+            m: 0,
+            mt: 'auto',
+            px: 1.5,
+            py: 1.75,
             fontSize: '1.875rem',
             fontWeight: 600,
             lineHeight: 1.2,
-            letterSpacing: '-0.03em',
+            letterSpacing: '-0.01em',
             color: alarming && value ? 'error.main' : 'text.primary',
           }}
         >
           {failed ? '—' : value === undefined ? <Skeleton width={48} /> : number.format(value)}
-        </Typography>
+        </Paper>
       </ListItemButton>
     </Paper>
   );

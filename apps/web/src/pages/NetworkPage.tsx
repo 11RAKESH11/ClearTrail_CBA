@@ -69,9 +69,9 @@ const linkLabels: Record<LinkType, string> = {
 };
 const linkColors: Record<LinkType, string> = {
   SHARED_PHONE: '#216762',
-  SHARED_BENEFICIARY: '#7146a0',
+  SHARED_BENEFICIARY: '#b5179e',
 };
-const flowColor = '#3550dc';
+const flowColor = '#6a39f5';
 const cycleColor = '#ad4900';
 const nodeWidth = 164;
 const nodeHeight = 42;
@@ -256,7 +256,11 @@ function NetworkExplorer({
         <>
           <Section
             flush
-            title="Fund flow"
+            title={
+              <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                Fund flow
+              </Box>
+            }
             action={
               <Stack direction="row" columnGap={2} flexWrap="wrap" justifyContent="end">
                 {(
@@ -445,7 +449,9 @@ function drawLink(
   const bend = arrow ? 10 : color === linkColors.SHARED_PHONE ? -12 : -26;
   context.strokeStyle = color;
   context.fillStyle = color;
-  context.lineWidth = emphasis ? 3 : 1.5;
+  // Many accounts can share something, so these lines stay quieter than the money.
+  context.globalAlpha = arrow ? 1 : 0.7;
+  context.lineWidth = emphasis ? 3 : arrow ? 1.5 : 1;
   context.setLineDash(arrow ? [] : [5, 5]);
   const cx = (start.x + tip.x) / 2 - (y / length) * bend;
   const cy = (start.y + tip.y) / 2 + (x / length) * bend;
@@ -520,10 +526,18 @@ function NetworkDiagram({
                   fontSize: '0.75rem',
                   whiteSpace: 'normal',
                   lineHeight: 1.15,
-                  ...(node.id !== inspectedId ? { bgcolor: 'background.paper' } : {}),
+                  ...(node.id !== inspectedId && {
+                    bgcolor: 'background.paper',
+                    borderColor: '#d0d5dd',
+                    '&:hover': { bgcolor: '#f8f6ff', borderColor: 'primary.main' },
+                  }),
                 }}
               >
-                {label(node)}
+                <span>
+                  {node.customerName}
+                  <br />
+                  {node.number}
+                </span>
               </Button>
             )
           );

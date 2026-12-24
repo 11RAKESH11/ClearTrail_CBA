@@ -139,7 +139,13 @@ export function AlertBell() {
         aria-haspopup="dialog"
         aria-expanded={listOpen}
         onClick={openList}
-        sx={{ color: 'text.primary' }}
+        sx={{
+          width: 42,
+          height: 42,
+          color: 'text.primary',
+          bgcolor: '#f3f4f7',
+          '&:hover': { bgcolor: '#e8eaee' },
+        }}
       >
         <Badge badgeContent={stale ? '!' : unseen} color={stale ? 'warning' : 'error'} max={99}>
           <UiIcon name="bell" sx={{ fontSize: 22 }} />

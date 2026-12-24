@@ -27,6 +27,7 @@ import { api, ApiError } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
 import { AlertLevel } from '../components/AlertDetailPanel';
 import { Facts, PageHeader, Reference } from '../components/Page';
+import { digits } from '../theme';
 
 const DAY_MS = 86_400_000;
 const IST_OFFSET = 19_800_000;
@@ -179,7 +180,7 @@ function Metric({
   const valueStyle = {
     fontSize: value === noData ? '1.0625rem' : { xs: '1.5rem', sm: '1.75rem' },
     fontWeight: 600,
-    letterSpacing: '-0.03em',
+    letterSpacing: '-0.01em',
     lineHeight: 1.2,
     overflowWrap: 'anywhere',
   } as const;
@@ -348,7 +349,7 @@ function LevelCounts({
               minWidth: '2ch',
               textAlign: 'right',
               fontWeight: 600,
-              fontVariantNumeric: 'tabular-nums',
+              ...digits,
             }}
           >
             {number.format(counts[level])}

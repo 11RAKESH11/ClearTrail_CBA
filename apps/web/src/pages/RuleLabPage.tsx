@@ -112,7 +112,7 @@ function Figures({ items }: { items: (readonly [string, string])[] }) {
           </Typography>
           <Typography
             component="dd"
-            sx={{ m: 0, fontSize: '1.5rem', fontWeight: 600, letterSpacing: '-0.03em' }}
+            sx={{ m: 0, fontSize: '1.5rem', fontWeight: 600, letterSpacing: '-0.01em' }}
           >
             {value}
           </Typography>

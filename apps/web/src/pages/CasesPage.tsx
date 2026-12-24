@@ -307,7 +307,9 @@ export function CasesPage() {
                         sx={{ cursor: 'pointer' }}
                       >
                         <TableCell>
-                          <Button sx={{ p: 0, minWidth: 0, minHeight: 24 }}>{item.number}</Button>
+                          <Button sx={{ p: 0, minWidth: 0, minHeight: 24, whiteSpace: 'nowrap' }}>
+                            {item.number}
+                          </Button>
                         </TableCell>
                         <TableCell>{item.customerName}</TableCell>
                         <TableCell>

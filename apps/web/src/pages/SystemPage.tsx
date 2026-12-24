@@ -118,7 +118,7 @@ export function SystemPage() {
                       fontSize: '1.625rem',
                       fontWeight: 600,
                       lineHeight: 1.4,
-                      letterSpacing: '-0.03em',
+                      letterSpacing: '-0.01em',
                     }}
                   >
                     {value}

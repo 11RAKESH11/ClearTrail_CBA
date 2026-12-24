@@ -54,7 +54,7 @@ export function UnusualScore({ unusual }: { unusual: UnusualDay | null | undefin
       {unusual ? (
         <>
           <Typography
-            sx={{ mt: 1, fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.025em' }}
+            sx={{ mt: 1, fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.01em' }}
           >
             {unusualLabel(unusual.percentile)}
           </Typography>

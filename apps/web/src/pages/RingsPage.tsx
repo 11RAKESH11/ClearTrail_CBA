@@ -44,6 +44,7 @@ import {
 } from '../components/Page';
 import { RingPicture } from '../components/RingPicture';
 import { UiIcon } from '../components/UiIcon';
+import { digits } from '../theme';
 
 const tabs = [
   ['', 'To review'],
@@ -517,11 +518,7 @@ function Step({
           </Typography>
         )}
       </Box>
-      <Typography
-        variant="body2"
-        fontWeight={600}
-        sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
-      >
+      <Typography variant="body2" fontWeight={600} sx={{ whiteSpace: 'nowrap', ...digits }}>
         {formatPaise(payment.amountPaise)}
       </Typography>
     </Stack>
