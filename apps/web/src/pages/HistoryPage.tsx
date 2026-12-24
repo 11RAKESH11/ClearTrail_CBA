@@ -39,6 +39,7 @@ import { api, ApiError } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
 import { PageHeader, Section, StatusChip } from '../components/Page';
 import { ReportPayment } from '../components/ReportPayment';
+import { digits } from '../theme';
 
 const typeLabels: Record<TransactionType, string> = {
   TRANSFER: 'Transfer',
@@ -398,7 +399,7 @@ export function HistoryPage() {
                   sx={{
                     mt: 0.4,
                     fontSize: 'clamp(1.5rem, 1rem + 2vw, 1.875rem)',
-                    fontVariantNumeric: 'tabular-nums',
+                    ...digits,
                     overflowWrap: 'anywhere',
                   }}
                 >
@@ -511,7 +512,6 @@ export function HistoryPage() {
                           align="right"
                           sx={{
                             whiteSpace: 'nowrap',
-                            fontVariantNumeric: 'tabular-nums',
                             fontWeight: 600,
                             color: entry.direction === 'CREDIT' ? 'success.main' : 'text.primary',
                           }}
@@ -520,10 +520,7 @@ export function HistoryPage() {
                             entry.direction === 'DEBIT' ? -entry.amountPaise : entry.amountPaise,
                           )}
                         </TableCell>
-                        <TableCell
-                          align="right"
-                          sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
-                        >
+                        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                           {formatPaise(entry.balanceAfterPaise)}
                         </TableCell>
                         <TableCell align="right">
@@ -616,7 +613,7 @@ export function TransactionDetail({
                 {typeLabels[transaction.type]} · {postedTime.format(new Date(transaction.postedAt))}{' '}
                 IST
               </Typography>
-              <Typography component="p" variant="h1" sx={{ overflowWrap: 'anywhere' }}>
+              <Typography component="p" variant="h1" sx={{ ...digits, overflowWrap: 'anywhere' }}>
                 {formatPaise(transaction.amountPaise)}
               </Typography>
             </Box>

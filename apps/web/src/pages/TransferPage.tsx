@@ -38,6 +38,7 @@ import { PageHeader } from '../components/Page';
 import { nameCheckText, PaymentNameWarning } from '../components/PayeeName';
 import { PaymentWarning, StoppedPayment } from '../components/PaymentWarning';
 import { UiIcon } from '../components/UiIcon';
+import { digits } from '../theme';
 
 const purposeLabels: Record<TransferPurpose, string> = {
   FAMILY: 'Family',
@@ -236,11 +237,7 @@ export function TransferPage() {
                 <Typography variant="body2" color="text.secondary">
                   Amount
                 </Typography>
-                <Typography
-                  component="p"
-                  variant="h1"
-                  sx={{ fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}
-                >
+                <Typography component="p" variant="h1" sx={{ ...digits, overflowWrap: 'anywhere' }}>
                   {formatPaise(receipt.amountPaise)}
                 </Typography>
               </Stack>
@@ -320,11 +317,7 @@ export function TransferPage() {
               ))}
             </TextField>
             {source && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ fontVariantNumeric: 'tabular-nums' }}
-              >
+              <Typography variant="body2" color="text.secondary" sx={digits}>
                 Available balance {formatPaise(source.balancePaise)}
               </Typography>
             )}
@@ -348,7 +341,7 @@ export function TransferPage() {
                   },
                   '& .MuiFormControlLabel-root:has(.Mui-checked)': {
                     borderColor: 'primary.main',
-                    bgcolor: '#eef2ff',
+                    bgcolor: 'primary.light',
                   },
                 }}
               >
@@ -543,7 +536,7 @@ function TransferReview({
           )}
           <Box>
             <Typography component="dt">Amount</Typography>
-            <Typography component="dd" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+            <Typography component="dd" sx={digits}>
               {formatPaise(transfer.body.amountPaise)}
             </Typography>
           </Box>

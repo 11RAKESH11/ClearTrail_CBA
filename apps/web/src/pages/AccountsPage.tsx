@@ -34,6 +34,7 @@ import {
 import { api, ApiError } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
 import { EmptyState, PageHeader, StatusChip } from '../components/Page';
+import { digits } from '../theme';
 
 function AccountStatus({ account }: { account: Account }) {
   const status = accountStatus(account);
@@ -171,11 +172,7 @@ export function AccountsPage() {
                         {account.number}
                       </TableCell>
                       <TableCell role="cell">{accountTypeLabel(account.type)}</TableCell>
-                      <TableCell
-                        role="cell"
-                        align="right"
-                        sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}
-                      >
+                      <TableCell role="cell" align="right" sx={{ fontWeight: 600 }}>
                         <Typography
                           component="span"
                           variant="body2"
@@ -308,15 +305,11 @@ export function AccountsPage() {
             )}
             {detail.data && (
               <Stack spacing={2}>
-                <Box sx={{ bgcolor: '#eef2ff', p: 2, borderRadius: 2 }}>
+                <Box sx={{ bgcolor: 'primary.light', p: 2, borderRadius: 2 }}>
                   <Typography variant="body2" color="text.secondary">
                     Balance
                   </Typography>
-                  <Typography
-                    component="p"
-                    variant="h2"
-                    sx={{ mt: 0.25, fontVariantNumeric: 'tabular-nums' }}
-                  >
+                  <Typography component="p" variant="h2" sx={{ mt: 0.25, ...digits }}>
                     {formatPaise(detail.data.balancePaise)}
                   </Typography>
                 </Box>

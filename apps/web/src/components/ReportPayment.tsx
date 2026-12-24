@@ -135,7 +135,7 @@ export function ReportPayment({
                 },
                 '& .MuiFormControlLabel-root:has(.Mui-checked)': {
                   borderColor: 'primary.main',
-                  bgcolor: '#eef2ff',
+                  bgcolor: 'primary.light',
                 },
               }}
             >

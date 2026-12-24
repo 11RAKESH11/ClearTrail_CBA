@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 import { useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { useRetryCountdown } from '../auth/useRetryCountdown';
+import { digits } from '../theme';
 
 /** Asks for the code from the phone, or for a recovery code instead. */
 export function CodeForm({
@@ -79,7 +80,7 @@ export function CodeForm({
             ? { maxLength: 20, spellCheck: false, autoCapitalize: 'characters' }
             : { maxLength: 7, inputMode: 'numeric' },
         }}
-        sx={{ '& input': { fontVariantNumeric: 'tabular-nums', letterSpacing: '0.08em' } }}
+        sx={{ '& input': { ...digits, letterSpacing: '0.08em' } }}
       />
       <Button
         type="submit"
