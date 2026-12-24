@@ -28,6 +28,32 @@ import { UnfinishedSignInDialog } from '../components/UnfinishedSignInDialog';
 import { NAVIGATION, navItemFor, type PageKey } from '../navigation';
 
 const drawerWidth = 244;
+const foldedWidth = 67;
+
+// On a wide screen the menu shows only its icons. It opens over the page, so that the page does not
+// move, while the mouse is on it or the keyboard is in it. Without a mouse it always stays open.
+const canFold = '@media (min-width:900px) and (hover:hover)';
+const unfolded = {
+  width: drawerWidth,
+  boxShadow: '12px 0 32px rgba(16,24,40,0.12)',
+  '& .MuiTypography-root': { opacity: 1 },
+  '& img': { width: 184 },
+};
+const foldingMenu = {
+  width: foldedWidth,
+  overflowX: 'hidden',
+  whiteSpace: 'nowrap',
+  '& .MuiTypography-root': { opacity: 0 },
+  // Only the first letter of the logo is left.
+  '& img': { width: 20, height: 23, maxWidth: 'none', objectFit: 'cover', objectPosition: 'left' },
+  '&:hover': unfolded,
+  '&:has(:focus-visible)': unfolded,
+  '@media (prefers-reduced-motion: no-preference)': {
+    transition: 'width 180ms ease, box-shadow 180ms ease',
+    '& .MuiTypography-root': { transition: 'opacity 180ms ease' },
+    '& img': { transition: 'width 180ms ease' },
+  },
+} as const;
 const administration = new Set<PageKey>([
   'profile',
   'rules',
@@ -98,22 +124,26 @@ export function AppShell() {
         sx={{
           width: wide ? drawerWidth : 0,
           flexShrink: 0,
+          [canFold]: { width: foldedWidth },
           '& .MuiDrawer-paper': {
             width: drawerWidth,
             display: 'flex',
             flexDirection: 'column',
             boxSizing: 'border-box',
-            bgcolor: '#fcfcfd',
+            bgcolor: '#ffffff',
             borderRight: '1px solid',
             borderColor: 'divider',
+            [canFold]: foldingMenu,
           },
         }}
       >
         <Box
           sx={{
-            minHeight: 60,
+            minHeight: 69,
+            borderBottom: '1px solid',
+            borderColor: 'divider',
             display: 'flex',
-            px: 2.25,
+            px: 2.875,
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 1,
@@ -124,7 +154,7 @@ export function AppShell() {
             to="/"
             aria-label="ClearTrail overview"
             onClick={() => setMobileOpen(false)}
-            sx={{ display: 'inline-flex', textDecoration: 'none', borderRadius: 1 }}
+            sx={{ display: 'inline-flex', minWidth: 0, borderRadius: 1 }}
           >
             <Brand />
           </Box>
@@ -171,7 +201,7 @@ export function AppShell() {
                           color: '#000000',
                           '&:hover': { bgcolor: '#f2f4f7' },
                           '&.Mui-selected, &.Mui-selected:hover': {
-                            bgcolor: '#eef2ff',
+                            bgcolor: 'primary.light',
                             color: 'primary.dark',
                           },
                           '&.Mui-selected .MuiListItemText-primary': { fontWeight: 600 },
@@ -202,7 +232,8 @@ export function AppShell() {
                 borderRadius: '50%',
                 bgcolor: '#12a37a',
                 boxShadow: '0 0 0 4px #dff5ed',
-                ml: 0.5,
+                flexShrink: 0,
+                ml: 0.875,
               }}
             />
             <Box>
@@ -227,7 +258,7 @@ export function AppShell() {
         >
           <Toolbar
             disableGutters
-            sx={{ minHeight: { xs: 58, md: 60 }, px: { xs: 2, sm: 3, lg: 4 }, gap: 1.4 }}
+            sx={{ minHeight: { xs: 60, md: 68 }, px: { xs: 2, sm: 3, lg: 4 }, gap: 1.4 }}
           >
             {!wide && (
               <IconButton
@@ -266,8 +297,10 @@ export function AppShell() {
               sx={{
                 gap: 1.1,
                 px: { xs: 0.5, sm: 1 },
-                py: 0.55,
+                py: 0.5,
                 minWidth: 0,
+                bgcolor: { sm: '#f3f4f7' },
+                '&:hover': { bgcolor: '#e8eaee' },
                 textAlign: 'left',
                 flexShrink: 0,
               }}
@@ -277,7 +310,7 @@ export function AppShell() {
                 sx={{
                   width: 32,
                   height: 32,
-                  bgcolor: '#e4e9ff',
+                  bgcolor: '#e6deff',
                   color: 'primary.dark',
                   fontSize: '0.75rem',
                   fontWeight: 600,
@@ -369,7 +402,7 @@ export function AppShell() {
           sx={{
             px: { xs: 2, sm: 3, lg: 4 },
             py: { xs: 2.5, md: 3.5 },
-            maxWidth: 1360,
+            maxWidth: 1540,
             mx: 'auto',
             '&:focus': { outline: 'none' },
           }}
