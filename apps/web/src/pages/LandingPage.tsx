@@ -802,7 +802,7 @@ export function LandingPage() {
         <Section
           id="investigation"
           title="Built for real investigation work"
-          intro="These are screens from the working system, using demonstration data."
+          intro="These are screens from the working system."
         >
           <ProductTour features={TOUR} />
         </Section>
@@ -940,9 +940,6 @@ export function LandingPage() {
         >
           <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' } }}>
             <Brand />
-            <Typography variant="body2" sx={{ mt: 2 }}>
-              Final-year project using synthetic data
-            </Typography>
           </Box>
           <nav aria-label="Footer">
             <Typography variant="h3" component="h2" sx={{ mb: 1 }}>
