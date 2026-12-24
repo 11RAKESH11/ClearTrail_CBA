@@ -51,6 +51,65 @@ describe('landing page', () => {
     for (const id of targets) expect(document.getElementById(id)).toBeInTheDocument();
   });
 
+  it('shows one screen of the investigation at a time', async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/');
+    const tour = within(
+      await screen.findByRole('region', { name: 'Built for real investigation work' }),
+    );
+    expect(tour.getAllByRole('button')).toHaveLength(5);
+    expect(tour.getByRole('button', { expanded: true })).toHaveTextContent(
+      'New alerts arrive by themselves',
+    );
+    expect(tour.getByRole('img')).toHaveAccessibleName(/^List of the latest alerts/);
+
+    await userEvent
+      .setup()
+      .click(tour.getByRole('button', { name: 'Find people who work together' }));
+    expect(tour.getByRole('button', { expanded: true })).toHaveTextContent(
+      'Find people who work together',
+    );
+    expect(tour.getByRole('img')).toHaveAccessibleName(/^Possible ring of three customers/);
+    expect(tour.getByText(/^The ring finder follows money/)).toBeVisible();
+    expect(tour.getByText(/^The bell shows a new alert/)).not.toBeVisible();
+  });
+
+  it('shows the measured results', async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/');
+    const results = await screen.findByRole('region', { name: 'Tested before it was used' });
+    expect(results).toHaveTextContent('166 of 192hidden fraud rings');
+    expect(results).toHaveTextContent('64%of the 20 customers with the highest ML score');
+    expect(results).toHaveTextContent('With the rules alone it was 49%.');
+    expect(results).toHaveTextContent('81%of suspicious customers reached the top 20');
+  });
+
+  it('counts up to the measured results when they come into view', async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
+    vi.stubGlobal('fetch', fetchMock);
+    let comeIntoView = () => {};
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(tell: (entries: { isIntersecting: boolean }[]) => void) {
+          comeIntoView = () => tell([{ isIntersecting: true }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    renderApp(<App />, '/');
+    const last = within(
+      await screen.findByRole('region', { name: 'Tested before it was used' }),
+    ).getAllByRole('listitem')[2];
+    expect(last).toHaveTextContent(/^81%/);
+    comeIntoView();
+    await waitFor(() => expect(last).toHaveTextContent(/^[1-7]?\d%/));
+    await waitFor(() => expect(last).toHaveTextContent(/^81%/));
+  });
+
   it('takes a signed-in user straight to the overview', async () => {
     const { fetchMock } = mockApi({ 'POST /auth/refresh': () => jsonResponse(200, session(asha)) });
     vi.stubGlobal('fetch', fetchMock);

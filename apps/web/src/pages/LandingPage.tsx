@@ -2,109 +2,145 @@ import { RULE_CATALOGUE, type RuleCode } from '@cleartrail/core';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
+import GlobalStyles from '@mui/material/GlobalStyles';
 import Link from '@mui/material/Link';
+import { keyframes } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
-import type { ComponentProps, ReactNode } from 'react';
+import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
+import alertReasonsImage from '../assets/landing/alert-reasons.webp';
+import alertsPhoneImage from '../assets/landing/alerts-phone.webp';
 import alertsImage from '../assets/landing/alerts.webp';
 import approvalsImage from '../assets/landing/approvals.webp';
 import caseImage from '../assets/landing/case.webp';
+import landscapePhoneImage from '../assets/landing/landscape-phone.webp';
+import landscapeImage from '../assets/landing/landscape.webp';
+import latestAlertsImage from '../assets/landing/latest-alerts.webp';
+import mlScoreImage from '../assets/landing/ml-score.webp';
 import networkImage from '../assets/landing/network.webp';
 import payeeNameImage from '../assets/landing/payee-name.webp';
 import paymentReportImage from '../assets/landing/payment-report.webp';
 import paymentWarningImage from '../assets/landing/payment-warning.webp';
+import ringImage from '../assets/landing/ring.webp';
 import signInQuestionImage from '../assets/landing/sign-in-question.webp';
 import { Brand } from '../components/Brand';
+import {
+  clearGlass,
+  colouredGlass,
+  focusRing,
+  glass,
+  LOGO_COLOURS,
+  riseUp,
+  withScroll,
+} from '../components/glass';
+import { ProductTour, type Feature } from '../components/ProductTour';
+import { PicturePanel, Screenshot } from '../components/Screenshot';
 import { UiIcon } from '../components/UiIcon';
+import { CONFIRMATION, RING_TEST } from '../modelResults';
 
 type IconName = ComponentProps<typeof UiIcon>['name'];
 
 const LINKS = [
   { href: '#how-it-works', label: 'How it works' },
   { href: '#safer-banking', label: 'Safer banking' },
-  { href: '#product', label: 'Product' },
   { href: '#detection', label: 'Detection' },
+  { href: '#investigation', label: 'Investigation' },
   { href: '#roles', label: 'Roles' },
 ];
 
-const STEPS = [
+/** The drop is how far a step stands below the highest point of the trail, on a wide screen. */
+const STEPS: { title: string; text: string; drop: number; colour: string }[] = [
   {
     title: 'A payment is made',
     text: 'A customer sends money, or a teller records a cash deposit or withdrawal.',
+    drop: 36,
+    colour: '#6327e4',
   },
   {
     title: 'Rules check it',
     text: 'Nine rules look at the amount, the timing and where the money goes.',
+    drop: 4,
+    colour: '#3335de',
   },
   {
     title: 'An investigator reviews it',
     text: 'They follow the money, collect evidence and write down what they find.',
+    drop: 30,
+    colour: '#0158d6',
   },
   {
     title: 'A supervisor decides',
     text: 'Important actions wait for a second person, and every step is recorded.',
+    drop: 0,
+    colour: '#017a98',
   },
 ];
 
-const PROTECTIONS = [
+const ALERTS_ALT = 'Alert queue listing customers with their risk level, score and status';
+
+const PROTECTIONS: Feature[] = [
   {
     title: 'Know who you are paying',
     text: 'For accounts at the same bank, the name is checked before a new payee is saved.',
-    image: payeeNameImage,
-    width: 884,
-    height: 548,
-    alt: 'Message that the name does not match the account, with the buttons Save anyway and Edit details',
+    picture: {
+      src: payeeNameImage,
+      width: 884,
+      height: 554,
+      alt: 'Message that the name does not match the account, with the buttons Save anyway and Edit details',
+    },
   },
   {
     title: 'A warning before an unusual payment',
     text: 'It says what is unusual and asks about common scams. The customer decides.',
-    image: paymentWarningImage,
-    width: 916,
-    height: 808,
-    alt: 'Warning that a payment is far above what the customer sent before, with questions about common scams',
+    picture: {
+      src: paymentWarningImage,
+      width: 916,
+      height: 808,
+      alt: 'Warning that a payment is far above what the customer sent before, with questions about common scams',
+    },
   },
   {
     title: 'Report a payment and lock the account',
     text: 'One form tells the bank and can stop more money from leaving. An investigator is alerted at once.',
-    image: paymentReportImage,
-    width: 916,
-    height: 808,
-    alt: 'Report form with the answer I did not make this payment and a ticked box to lock the account',
+    picture: {
+      src: paymentReportImage,
+      width: 916,
+      height: 808,
+      alt: 'Report form with the answer I did not make this payment and a ticked box to lock the account',
+    },
   },
   {
     title: 'A stolen password is not enough',
     text: 'Signing in can also need a code from the phone. The customer is told if somebody else tries.',
-    image: signInQuestionImage,
-    width: 884,
-    height: 500,
-    alt: 'Question whether the customer tried to sign in, with the buttons It was me and Change my password',
+    picture: {
+      src: signInQuestionImage,
+      width: 884,
+      height: 508,
+      alt: 'Question whether the customer tried to sign in, with the buttons It was me and Change my password',
+    },
   },
 ];
 
-const FEATURES = [
+const EXPLANATIONS: Feature[] = [
   {
-    title: 'See where the money went',
-    text: 'The network view draws the transfers between accounts. Here, money leaves one account, passes through two others and comes back.',
-    image: networkImage,
-    width: 1680,
-    height: 792,
-    alt: 'Network view of three accounts with transfers forming a circle',
+    title: 'Every alert explains itself',
+    text: 'The amounts, the times and the payments behind it are written out in plain words.',
+    picture: {
+      src: alertReasonsImage,
+      width: 936,
+      height: 1086,
+      alt: 'Explanation of an alert: money left one account, passed through two others and came back',
+    },
   },
   {
-    title: 'Keep the whole case together',
-    text: 'Linked alerts, evidence, notes and account restrictions stay in one place, so anyone can pick up the case and understand it.',
-    image: caseImage,
-    width: 1680,
-    height: 1224,
-    alt: 'Case page showing a summary, a linked critical alert and pinned evidence',
-  },
-  {
-    title: 'Check before it takes effect',
-    text: 'Account freezes, closures and rule changes need approval from someone other than the person who asked.',
-    image: approvalsImage,
-    width: 1680,
-    height: 1204,
-    alt: 'Approval request comparing the current and proposed settings of a rule',
+    title: 'A second look at unusual days',
+    text: 'A model compares each customer day with what is usual and names what stood out. It only advises.',
+    picture: {
+      src: mlScoreImage,
+      width: 876,
+      height: 884,
+      alt: 'ML score of 99.9 with the three facts that raised it most',
+    },
   },
 ];
 
@@ -119,6 +155,78 @@ const RULE_TEXT: Record<RuleCode, string> = {
   R08: 'One customer linked to many senders or receivers.',
   R09: 'Money that returns to the account it started from.',
 };
+
+const TOUR: Feature[] = [
+  {
+    title: 'New alerts arrive by themselves',
+    text: 'The bell shows a new alert within seconds, and the alert queue updates itself.',
+    picture: {
+      src: latestAlertsImage,
+      width: 780,
+      height: 1088,
+      alt: 'List of the latest alerts, with a brand new one at the top',
+    },
+  },
+  {
+    title: 'See where the money went',
+    text: 'The network view draws the payments between accounts. Here, eleven people pay into one account on the same day.',
+    picture: {
+      src: networkImage,
+      width: 1424,
+      height: 1240,
+      alt: 'Network view with arrows from many accounts to a single one',
+    },
+  },
+  {
+    title: 'Find people who work together',
+    text: 'The ring finder follows money that is passed on from person to person, even to somebody who has no alert yet.',
+    picture: {
+      src: ringImage,
+      width: 1424,
+      height: 1260,
+      alt: 'Possible ring of three customers who passed money around in a circle',
+    },
+  },
+  {
+    title: 'Keep the whole case together',
+    text: 'Linked alerts, evidence, notes and account restrictions stay in one place, so anyone can pick up the case and understand it.',
+    picture: {
+      src: caseImage,
+      width: 1424,
+      height: 1260,
+      alt: 'Case page showing a summary, a linked critical alert and pinned evidence',
+    },
+  },
+  {
+    title: 'Check before it takes effect',
+    text: 'Account freezes, closures and rule changes need approval from someone other than the person who asked.',
+    picture: {
+      src: approvalsImage,
+      width: 1424,
+      height: 1268,
+      alt: 'Approval request comparing the current and proposed settings of a rule',
+    },
+  },
+];
+
+const percent = (share: number) => Math.round(share * 100);
+const RESULTS = [
+  {
+    value: RING_TEST.methods.finder.found,
+    unit: ` of ${RING_TEST.rings}`,
+    text: 'hidden fraud rings were found by the ring finder.',
+  },
+  {
+    value: percent(CONFIRMATION.precision.isolationForest),
+    unit: '%',
+    text: `of the 20 customers with the highest ML score were suspicious. With the rules alone it was ${percent(CONFIRMATION.precision.rules)}%.`,
+  },
+  {
+    value: percent(CONFIRMATION.unseen.isolationForest),
+    unit: '%',
+    text: 'of suspicious customers reached the top 20, although the model had never seen their pattern.',
+  },
+];
 
 const ROLES: { icon: IconName; title: string; text: string }[] = [
   { icon: 'accounts', title: 'Customer', text: 'Opens accounts, sends money and gets statements.' },
@@ -140,106 +248,341 @@ const ROLES: { icon: IconName; title: string; text: string }[] = [
   },
 ];
 
-const TEAM = 'Rakesh Behera, Nidhi M and Vachan Umesh';
+const TEAM = ['Rakesh Behera', 'Nidhi M', 'Vachan Umesh'];
+
+/** On very wide screens the landscape grows too, so that its hills stay below the text. */
+const LANDSCAPE_HEIGHT = { xs: '760px', sm: 'max(clamp(860px, 62vw, 1000px), 47vw)' };
 
 const listReset = { listStyle: 'none', m: 0, p: 0 } as const;
+/** In two columns, a tile that is left over at the end takes the whole row. */
+const fillLastRow = {
+  '&:last-of-type:nth-of-type(odd)': { gridColumn: { sm: '1 / -1', md: 'auto' } },
+} as const;
+const bigTitle = {
+  fontSize: { xs: '1.75rem', md: '2.5rem' },
+  letterSpacing: '-0.025em',
+  lineHeight: 1.15,
+  textWrap: 'balance',
+} as const;
+
+const intoTheValley = keyframes`to { transform: scale(1.4); }`;
+const goAhead = keyframes`to { transform: none; }`;
+const fallBehind = keyframes`to { opacity: 0; transform: translateY(90px) scale(0.94); }`;
+const standUp = keyframes`
+  from { transform: perspective(1400px) rotateX(18deg) scale(0.92); animation-timing-function: ease-out; }
+`;
+const drawAcross = keyframes`
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+`;
+const drawDown = keyframes`from { transform: scaleY(0); }`;
+const light = keyframes`from { opacity: 0; transform: scale(0.3); }`;
+
+/** Tiles in one row come one after the other. */
+const inTurn = (index: number, columns: number) => {
+  const late = (index % columns) * (45 / columns);
+  return withScroll(riseUp, `entry ${late}% entry ${late + 55}%`);
+};
 
 function Section({
   id,
   title,
   intro,
-  tinted = false,
   children,
 }: {
   id: string;
   title: string;
   intro: string;
-  tinted?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Box
+    // The links of the menu lead to the outer element, because the glass inside it still moves.
+    <Container
       component="section"
       id={id}
       aria-labelledby={`${id}-title`}
+      maxWidth="lg"
       sx={{
-        py: { xs: 7, md: 11 },
-        bgcolor: tinted ? 'background.default' : 'background.paper',
-        borderTop: 1,
-        borderColor: 'divider',
+        px: { xs: 1.5, sm: 3 },
+        py: { xs: 2.5, md: 6 },
+        scrollMarginTop: { xs: '-10px', md: '-28px' },
       }}
     >
-      <Container maxWidth="lg">
-        <Typography
-          id={`${id}-title`}
-          variant="h2"
-          sx={{
-            fontSize: { xs: '1.625rem', md: '2.125rem' },
-            letterSpacing: '-0.03em',
-            lineHeight: 1.2,
-          }}
-        >
+      <Box
+        sx={[
+          glass,
+          {
+            px: { xs: 2, sm: 4, md: 7 },
+            py: { xs: 4.5, md: 8 },
+            borderRadius: { xs: '26px', md: '36px' },
+          },
+          withScroll(riseUp, 'entry 0% entry 45%'),
+        ]}
+      >
+        <Typography id={`${id}-title`} variant="h2" sx={bigTitle}>
           {title}
         </Typography>
         <Typography
-          sx={{ mt: 1.25, mb: { xs: 4, md: 6 }, fontSize: '1.0625rem', maxWidth: '58ch' }}
+          sx={{
+            mt: 1.5,
+            mb: { xs: 4, md: 6 },
+            maxWidth: '58ch',
+            fontSize: { xs: '1.0625rem', md: '1.125rem' },
+            textWrap: 'pretty',
+          }}
         >
           {intro}
         </Typography>
         {children}
-      </Container>
+      </Box>
+    </Container>
+  );
+}
+
+/** Four steps on a trail that is drawn while the visitor scrolls past it. */
+function Steps() {
+  return (
+    <Box sx={{ position: 'relative', viewTimeline: '--trail' }}>
+      <Box
+        aria-hidden
+        sx={[
+          {
+            display: { xs: 'none', md: 'block' },
+            position: 'absolute',
+            width: '100%',
+            height: 72,
+          },
+          withScroll(drawAcross, 'cover 18% cover 50%', '--trail'),
+        ]}
+      >
+        <svg viewBox="0 0 1000 72" preserveAspectRatio="none" width="100%" height="100%">
+          <linearGradient id="trail" gradientUnits="userSpaceOnUse" x2="785">
+            <stop stopColor="#6327e4" />
+            <stop offset="0.5" stopColor="#054add" />
+            <stop offset="1" stopColor="#017a98" />
+          </linearGradient>
+          <path
+            d="M14 52C142 52 142 20 271 20S400 46 528 46 656 16 785 16"
+            fill="none"
+            stroke="url(#trail)"
+            strokeWidth="4"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      </Box>
+      <Box
+        component="ol"
+        sx={{
+          ...listReset,
+          position: 'relative',
+          display: 'grid',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(4, minmax(0, 1fr))' },
+          columnGap: '2.8%',
+        }}
+      >
+        {STEPS.map(({ title, text, drop, colour }, index) => (
+          <Box
+            component="li"
+            key={title}
+            sx={{
+              position: 'relative',
+              pl: { xs: 7, md: 0 },
+              pb: { xs: 4, md: 0 },
+              // On a phone the trail runs down from one step to the next.
+              '&:not(:last-of-type)::before': {
+                content: '""',
+                display: { md: 'none' },
+                position: 'absolute',
+                left: 14,
+                top: 0,
+                bottom: 0,
+                width: 4,
+                background: `linear-gradient(${colour}, ${STEPS[index + 1]?.colour ?? colour})`,
+                transformOrigin: 'top',
+                ...withScroll(drawDown, 'entry 60% cover 50%'),
+              },
+            }}
+          >
+            <Box
+              aria-hidden
+              sx={[
+                {
+                  position: { xs: 'absolute', md: 'static' },
+                  left: 0,
+                  top: 0,
+                  width: 32,
+                  height: 32,
+                  mt: { md: `${drop}px` },
+                  mb: { md: `${60 - drop}px` },
+                  display: 'grid',
+                  placeItems: 'center',
+                  borderRadius: '50%',
+                  bgcolor: colour,
+                  color: '#fff',
+                  fontWeight: 600,
+                  boxShadow: '0 0 0 5px rgba(255,255,255,0.75), 0 6px 16px rgba(20,45,60,0.25)',
+                },
+                {
+                  // The point lights up when the trail reaches it.
+                  '@media (min-width:900px)': withScroll(
+                    light,
+                    `cover ${17 + index * 8}% cover ${23 + index * 8}%`,
+                    '--trail',
+                  ),
+                },
+              ]}
+            >
+              {index + 1}
+            </Box>
+            <Typography variant="h3" sx={{ fontSize: '1.125rem', letterSpacing: '-0.01em' }}>
+              {title}
+            </Typography>
+            <Typography sx={{ mt: 0.75 }}>{text}</Typography>
+          </Box>
+        ))}
+      </Box>
     </Box>
   );
 }
 
-function Screenshot({
-  priority = false,
-  width,
-  height,
-  ...image
-}: {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-  priority?: boolean;
-}) {
+/** Features side by side, each on a glass tile with its picture above it. */
+function FeatureCards({ features }: { features: Feature[] }) {
   return (
     <Box
-      component="img"
-      {...image}
-      loading={priority ? 'eager' : 'lazy'}
+      component="ul"
       sx={{
-        display: 'block',
-        width: '100%',
-        // Keeps the place free until the picture is there, so that the page does not jump.
-        aspectRatio: `auto ${width} / ${height}`,
-        border: '1px solid #dfe3ea',
-        borderRadius: '12px',
-        boxShadow: '0 16px 40px rgba(16,24,40,0.08)',
+        ...listReset,
+        display: 'grid',
+        gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' },
+        gap: { xs: 2, md: 3 },
       }}
-    />
+    >
+      {features.map(({ title, text, picture }, index) => (
+        <Box
+          component="li"
+          key={title}
+          sx={[{ ...clearGlass, p: 1.25, borderRadius: '26px' }, inTurn(index, 2)]}
+        >
+          <PicturePanel {...picture} />
+          <Box sx={{ px: { xs: 1.25, md: 2 }, pt: 2.25, pb: 2 }}>
+            <Typography
+              variant="h3"
+              sx={{ fontSize: '1.25rem', letterSpacing: '-0.01em', mb: 0.75 }}
+            >
+              {title}
+            </Typography>
+            <Typography sx={{ maxWidth: '52ch', textWrap: 'pretty' }}>{text}</Typography>
+          </Box>
+        </Box>
+      ))}
+    </Box>
   );
+}
+
+/** Counts up to a number once it is in view. Until it comes near, the page holds the real number. */
+function CountUp({ to }: { to: number }) {
+  const element = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const shown = element.current;
+    if (!shown || !('IntersectionObserver' in window)) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    // Goes to zero while it is still out of sight, so that nobody sees the number fall back.
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) shown.textContent = '0';
+      },
+      { rootMargin: '50% 0px' },
+    );
+    const inView = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        near.disconnect();
+        inView.disconnect();
+        let start = 0;
+        const count = (now: number) => {
+          start ||= now;
+          const done = Math.min((now - start) / 1400, 1);
+          shown.textContent = String(Math.round(to * (1 - (1 - done) ** 3)));
+          if (done < 1) frame = requestAnimationFrame(count);
+        };
+        frame = requestAnimationFrame(count);
+      },
+      { threshold: 0.8 },
+    );
+    near.observe(shown);
+    inView.observe(shown);
+    return () => {
+      near.disconnect();
+      inView.disconnect();
+      cancelAnimationFrame(frame);
+      shown.textContent = String(to);
+    };
+  }, [to]);
+  return <span ref={element}>{to}</span>;
 }
 
 /** The public page at "/" for visitors who are not signed in. */
 export function LandingPage() {
   return (
-    <Box sx={{ bgcolor: 'background.paper' }}>
+    <Box
+      sx={{
+        position: 'relative',
+        isolation: 'isolate',
+        // Not "hidden": the header must stick to the window, and the movements follow its scrolling.
+        overflowX: 'clip',
+        '--landscape-height': LANDSCAPE_HEIGHT,
+      }}
+    >
+      <GlobalStyles
+        styles={{
+          '@media (prefers-reduced-motion: no-preference)': { html: { scrollBehavior: 'smooth' } },
+        }}
+      />
+      {/* The landscape stays behind the whole page. While the visitor scrolls, it slowly comes
+          closer, towards the far end of the trail. */}
       <Box
+        sx={[
+          {
+            position: 'fixed',
+            inset: '0 0 auto',
+            zIndex: -1,
+            height: 'max(100lvh, var(--landscape-height))',
+            backgroundImage: {
+              xs: `url(${landscapePhoneImage})`,
+              sm: `url(${landscapeImage})`,
+            },
+            backgroundSize: 'cover',
+            backgroundPosition: 'bottom',
+            transformOrigin: '49% 66%',
+          },
+          withScroll(intoTheValley, 'normal', 'scroll(root)'),
+        ]}
+      />
+
+      <Container
         component="header"
+        maxWidth="lg"
         sx={{
           position: 'sticky',
-          top: 0,
+          top: { xs: 8, md: 12 },
           zIndex: 'appBar',
-          bgcolor: 'background.paper',
-          borderBottom: 1,
-          borderColor: 'divider',
+          mt: { xs: 1, md: 1.5 },
+          px: { xs: 1.5, sm: 3 },
         }}
       >
-        <Container
-          maxWidth="lg"
-          sx={{ display: 'flex', alignItems: 'center', gap: 4, minHeight: 64 }}
+        <Box
+          sx={{
+            ...glass,
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 4,
+            minHeight: 62,
+            pl: { xs: 2, md: 3 },
+            pr: 1.25,
+            borderRadius: '20px',
+          }}
         >
           <Brand />
           <Box
@@ -248,7 +591,7 @@ export function LandingPage() {
             sx={{ display: { xs: 'none', md: 'flex' }, gap: 3.5, ml: 'auto' }}
           >
             {LINKS.map(({ href, label }) => (
-              <Link key={href} href={href} variant="body2" color="text.primary">
+              <Link key={href} href={href} variant="body2" color="text.primary" fontWeight={500}>
                 {label}
               </Link>
             ))}
@@ -257,32 +600,65 @@ export function LandingPage() {
             component={RouterLink}
             to="/sign-in"
             variant="contained"
-            sx={{ ml: { xs: 'auto', md: 0 } }}
+            sx={{
+              ...colouredGlass,
+              flexShrink: 0,
+              ml: { xs: 'auto', md: 0 },
+              borderRadius: '12px',
+            }}
           >
             Sign in
           </Button>
-        </Container>
-      </Box>
+          {/* How far down the page the visitor is. */}
+          <Box
+            sx={[
+              {
+                position: 'absolute',
+                inset: 'auto 20px 0',
+                height: 3,
+                borderRadius: '3px',
+                background: LOGO_COLOURS,
+                transformOrigin: 'left',
+                transform: 'scaleX(0)',
+              },
+              withScroll(goAhead, 'normal', 'scroll(root)'),
+            ]}
+          />
+        </Box>
+      </Container>
 
-      <main>
-        <Container maxWidth="lg" sx={{ pt: { xs: 7, md: 11 }, pb: { xs: 7, md: 11 } }}>
-          <Box sx={{ maxWidth: 720, mx: 'auto', textAlign: 'center' }}>
+      <Box component="main">
+        <Container
+          maxWidth="lg"
+          sx={{
+            // Leaves the valley free, so that the trail can be seen above the picture of the app.
+            minHeight: {
+              xs: 'calc(min(100svh, var(--landscape-height)) - 130px)',
+              sm: 'calc(min(100svh, var(--landscape-height) * 1.2) - 130px)',
+              md: 'calc(min(100svh, var(--landscape-height)) - 130px)',
+            },
+            pt: { xs: 4, md: 'clamp(32px, 6vh, 72px)' },
+            textAlign: 'center',
+          }}
+        >
+          <Box sx={withScroll(fallBehind, '0px 460px', 'scroll(root)')}>
             <Typography
               variant="h1"
               sx={{
-                fontSize: 'clamp(2.25rem, 1.5rem + 3.2vw, 3.75rem)',
-                letterSpacing: '-0.04em',
-                lineHeight: 1.08,
-                textWrap: 'balance',
+                fontSize: {
+                  xs: 'clamp(1.875rem, 10.2vw, 3.25rem)',
+                  sm: 'clamp(3.25rem, 5.3vw, 4.75rem)',
+                },
+                letterSpacing: '-0.03em',
+                lineHeight: 1.04,
               }}
             >
-              Follow the money. Find the risk.
+              Follow the money. <br />
+              Find the risk.
             </Typography>
             <Typography
               sx={{
                 mt: 2.5,
-                mx: 'auto',
-                maxWidth: '52ch',
                 fontSize: { xs: '1.0625rem', md: '1.1875rem' },
                 textWrap: 'balance',
               }}
@@ -294,24 +670,57 @@ export function LandingPage() {
               investigation into one system.
             </Typography>
             <Box
-              sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1.5, mt: 4 }}
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: 1.5,
+                mt: 3.5,
+              }}
             >
-              <Button component={RouterLink} to="/sign-in" variant="contained" size="large">
+              <Button
+                component={RouterLink}
+                to="/sign-in"
+                variant="contained"
+                size="large"
+                sx={{ ...colouredGlass, borderRadius: '14px' }}
+              >
                 Sign in
               </Button>
-              <Button href="#how-it-works" variant="outlined" size="large">
+              <Button
+                href="#how-it-works"
+                variant="outlined"
+                size="large"
+                sx={{
+                  ...glass,
+                  ...focusRing,
+                  borderRadius: '14px',
+                  '&:hover': { bgcolor: '#fff' },
+                }}
+              >
                 See how it works
               </Button>
             </Box>
           </Box>
-          <Box sx={{ mt: { xs: 6, md: 8 } }}>
-            <Screenshot
-              src={alertsImage}
-              width={2400}
-              height={1520}
-              alt="Alert queue listing customers with their risk level, score and status"
-              priority
-            />
+        </Container>
+        <Container maxWidth="lg" sx={{ px: { xs: 1.5, sm: 3 }, pb: { xs: 3, md: 8 } }}>
+          <Box
+            sx={[
+              {
+                ...glass,
+                p: { xs: 1.5, md: 2 },
+                borderRadius: { xs: '24px', md: '32px' },
+                transformOrigin: '50% 0',
+              },
+              withScroll(standUp, 'entry 0% entry 80%'),
+            ]}
+          >
+            <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+              <Screenshot src={alertsImage} width={2400} height={1438} alt={ALERTS_ALT} />
+            </Box>
+            <Box sx={{ display: { sm: 'none' } }}>
+              <Screenshot src={alertsPhoneImage} width={1424} height={1696} alt={ALERTS_ALT} />
+            </Box>
           </Box>
         </Container>
 
@@ -319,42 +728,8 @@ export function LandingPage() {
           id="how-it-works"
           title="How it works"
           intro="From a payment to a decision, in four steps."
-          tinted
         >
-          <Box
-            component="ol"
-            sx={{
-              ...listReset,
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(4, 1fr)' },
-              gap: { xs: 3.5, md: 4 },
-            }}
-          >
-            {STEPS.map(({ title, text }, index) => (
-              <Box component="li" key={title}>
-                <Box
-                  aria-hidden
-                  sx={{
-                    width: 32,
-                    height: 32,
-                    display: 'grid',
-                    placeItems: 'center',
-                    borderRadius: '8px',
-                    bgcolor: 'primary.main',
-                    color: '#fff',
-                    fontWeight: 600,
-                    mb: 2,
-                  }}
-                >
-                  {index + 1}
-                </Box>
-                <Typography variant="h3" sx={{ fontSize: '1.0625rem', mb: 0.75 }}>
-                  {title}
-                </Typography>
-                <Typography>{text}</Typography>
-              </Box>
-            ))}
-          </Box>
+          <Steps />
         </Section>
 
         <Section
@@ -362,114 +737,89 @@ export function LandingPage() {
           title="Safer everyday banking"
           intro="What a customer sees before, during and after a payment."
         >
-          <Box
-            component="ul"
-            sx={{
-              ...listReset,
-              display: 'grid',
-              gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' },
-              columnGap: { xs: 3, md: 4 },
-              rowGap: { xs: 5, md: 7 },
-            }}
-          >
-            {PROTECTIONS.map(({ title, text, image, ...size }) => (
-              <Box component="li" key={title}>
-                {/* A short picture stands in the middle. A long one runs out at the bottom. */}
-                <Box
-                  sx={{
-                    aspectRatio: { xs: '5 / 4', md: '4 / 3' },
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    p: { xs: '6%', md: '9.5% 11%' },
-                    bgcolor: '#eef2ff',
-                    borderRadius: '12px',
-                  }}
-                >
-                  <Box sx={{ my: 'auto' }}>
-                    <Screenshot src={image} {...size} />
-                  </Box>
-                </Box>
-                <Typography
-                  variant="h3"
-                  sx={{ fontSize: '1.25rem', letterSpacing: '-0.02em', mt: 2.5, mb: 0.75 }}
-                >
-                  {title}
-                </Typography>
-                <Typography sx={{ maxWidth: '52ch', textWrap: 'pretty' }}>{text}</Typography>
-              </Box>
-            ))}
-          </Box>
-        </Section>
-
-        <Section
-          id="product"
-          title="Built for real investigation work"
-          intro="These are screens from the working system, using demonstration data."
-        >
-          <Box sx={{ display: 'grid', gap: { xs: 7, md: 11 } }}>
-            {FEATURES.map(({ title, text, image, ...size }, index) => (
-              <Box
-                key={title}
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(12, minmax(0, 1fr))' },
-                  alignItems: 'center',
-                  gap: { xs: 3, md: 4 },
-                }}
-              >
-                <Box
-                  sx={{
-                    gridColumn: { md: index % 2 ? '9 / span 4' : '1 / span 4' },
-                    gridRow: { md: 1 },
-                  }}
-                >
-                  <Typography
-                    variant="h3"
-                    sx={{ fontSize: '1.375rem', letterSpacing: '-0.02em', mb: 1.25 }}
-                  >
-                    {title}
-                  </Typography>
-                  <Typography sx={{ maxWidth: '52ch' }}>{text}</Typography>
-                </Box>
-                <Box
-                  sx={{
-                    gridColumn: { md: index % 2 ? '1 / span 8' : '5 / span 8' },
-                    gridRow: { md: 1 },
-                  }}
-                >
-                  <Screenshot src={image} {...size} />
-                </Box>
-              </Box>
-            ))}
-          </Box>
+          <FeatureCards features={PROTECTIONS} />
         </Section>
 
         <Section
           id="detection"
-          title="What it detects"
-          intro="Every alert names the rules behind it, so nobody has to guess why it was raised."
-          tinted
+          title="It finds the risk and says why"
+          intro="Nine rules check every payment and cash movement. Each alert names the rules behind it, so nobody has to guess why it was raised."
         >
+          <FeatureCards features={EXPLANATIONS} />
           <Box
             component="ul"
+            aria-label="The nine rules"
             sx={{
               ...listReset,
+              mt: { xs: 2, md: 3 },
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' },
-              columnGap: 4,
+              gap: { xs: 1.5, md: 2 },
             }}
           >
-            {RULE_CATALOGUE.map(({ code, name }) => (
+            {RULE_CATALOGUE.map(({ code, name }, index) => (
               <Box
                 component="li"
                 key={code}
-                sx={{ borderTop: '1px solid #d0d5dd', pt: 2, pb: 3.5 }}
+                sx={[
+                  { ...clearGlass, ...fillLastRow, p: 2.5, borderRadius: '20px' },
+                  inTurn(index, 3),
+                ]}
               >
                 <Typography variant="h3" sx={{ fontSize: '1.0625rem', mb: 0.5 }}>
                   {name}
                 </Typography>
                 <Typography>{RULE_TEXT[code]}</Typography>
+              </Box>
+            ))}
+          </Box>
+        </Section>
+
+        <Section
+          id="investigation"
+          title="Built for real investigation work"
+          intro="These are screens from the working system, using demonstration data."
+        >
+          <ProductTour features={TOUR} />
+        </Section>
+
+        <Section
+          id="results"
+          title="Tested before it was used"
+          intro="The pass mark was written down before each test, and the test banks were new to the system. All of them were simulated."
+        >
+          <Box
+            component="ul"
+            sx={{
+              ...listReset,
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+              gap: { xs: 1.5, md: 2 },
+            }}
+          >
+            {RESULTS.map(({ value, unit, text }, index) => (
+              <Box
+                component="li"
+                key={text}
+                sx={[
+                  { ...clearGlass, p: { xs: 2.5, md: 3.5 }, borderRadius: '24px' },
+                  inTurn(index, 3),
+                ]}
+              >
+                <Typography
+                  sx={{
+                    fontSize: { xs: '2.5rem', md: '3.25rem' },
+                    fontWeight: 600,
+                    letterSpacing: '-0.03em',
+                    lineHeight: 1.1,
+                  }}
+                >
+                  <CountUp to={value} />
+                  {unit}
+                </Typography>
+                <Typography sx={{ mt: 1.5, maxWidth: '38ch', textWrap: 'pretty' }}>
+                  {text}
+                </Typography>
               </Box>
             ))}
           </Box>
@@ -486,12 +836,33 @@ export function LandingPage() {
               ...listReset,
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(5, 1fr)' },
-              gap: { xs: 3.5, md: 3 },
+              gap: { xs: 1.5, md: 2 },
             }}
           >
-            {ROLES.map(({ icon, title, text }) => (
-              <Box component="li" key={title}>
-                <UiIcon name={icon} aria-hidden sx={{ color: 'primary.main', mb: 1.25 }} />
+            {ROLES.map(({ icon, title, text }, index) => (
+              <Box
+                component="li"
+                key={title}
+                sx={[
+                  { ...clearGlass, ...fillLastRow, p: 2.25, borderRadius: '20px' },
+                  inTurn(index, 5),
+                ]}
+              >
+                <Box
+                  aria-hidden
+                  sx={{
+                    ...clearGlass,
+                    width: 44,
+                    height: 44,
+                    mb: 2,
+                    display: 'grid',
+                    placeItems: 'center',
+                    borderRadius: '14px',
+                    color: 'primary.main',
+                  }}
+                >
+                  <UiIcon name={icon} />
+                </Box>
                 <Typography variant="h3" sx={{ fontSize: '1.0625rem', mb: 0.5 }}>
                   {title}
                 </Typography>
@@ -500,29 +871,83 @@ export function LandingPage() {
             ))}
           </Box>
         </Section>
-      </main>
 
-      <Box
-        component="footer"
-        sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.default', py: 4 }}
-      >
+        {/* The last look at the landscape, with room around it. */}
         <Container
-          maxWidth="lg"
-          sx={{
-            display: 'flex',
-            flexDirection: { xs: 'column', md: 'row' },
-            alignItems: { md: 'center' },
-            justifyContent: 'space-between',
-            gap: 2,
-          }}
+          maxWidth="md"
+          sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: '16vh', md: '24vh' }, textAlign: 'center' }}
         >
-          <Brand />
-          <Box sx={{ textAlign: { md: 'right' } }}>
-            <Typography variant="body2">Built by {TEAM}</Typography>
-            <Typography variant="body2">Final-year project using synthetic data</Typography>
+          <Box
+            component="section"
+            aria-labelledby="closing-title"
+            sx={[
+              { ...glass, px: 3, py: { xs: 5, md: 7 }, borderRadius: { xs: '26px', md: '36px' } },
+              withScroll(riseUp, 'entry 0% entry 100%'),
+            ]}
+          >
+            <Typography id="closing-title" variant="h2" sx={bigTitle}>
+              Every payment leaves a trail.
+            </Typography>
+            <Button
+              component={RouterLink}
+              to="/sign-in"
+              variant="contained"
+              size="large"
+              sx={{ ...colouredGlass, mt: 3, borderRadius: '14px' }}
+            >
+              Sign in
+            </Button>
           </Box>
         </Container>
       </Box>
+
+      <Container maxWidth="lg" sx={{ px: { xs: 1.5, sm: 3 }, pb: { xs: 1.5, md: 3 } }}>
+        <Box
+          component="footer"
+          sx={{
+            ...glass,
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr 1fr', md: '2fr 1fr 1fr' },
+            gap: 4,
+            px: { xs: 2.5, sm: 4, md: 7 },
+            py: { xs: 4, md: 6 },
+            borderRadius: { xs: '26px', md: '36px' },
+          }}
+        >
+          <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' } }}>
+            <Brand />
+            <Typography variant="body2" sx={{ mt: 2 }}>
+              Final-year project using synthetic data
+            </Typography>
+          </Box>
+          <nav aria-label="Footer">
+            <Typography variant="h3" component="h2" sx={{ mb: 1 }}>
+              On this page
+            </Typography>
+            <Box component="ul" sx={{ ...listReset, display: 'grid', gap: 0.75 }}>
+              {LINKS.map(({ href, label }) => (
+                <li key={href}>
+                  <Link href={href} variant="body2" color="text.primary">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </Box>
+          </nav>
+          <div>
+            <Typography variant="h3" component="h2" sx={{ mb: 1 }}>
+              Built by
+            </Typography>
+            <Box component="ul" sx={{ ...listReset, display: 'grid', gap: 0.75 }}>
+              {TEAM.map((name) => (
+                <Typography key={name} component="li" variant="body2">
+                  {name}
+                </Typography>
+              ))}
+            </Box>
+          </div>
+        </Box>
+      </Container>
     </Box>
   );
 }
