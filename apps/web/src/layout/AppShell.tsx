@@ -19,10 +19,10 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth, useUser } from '../auth/AuthProvider';
 import { AlertBell } from '../components/AlertBell';
-import { Brand } from '../components/Brand';
+import { BrandLink } from '../components/Brand';
 import { UiIcon } from '../components/UiIcon';
 import { UnfinishedSignInDialog } from '../components/UnfinishedSignInDialog';
 import { NAVIGATION, navItemFor, type PageKey } from '../navigation';
@@ -149,15 +149,7 @@ export function AppShell() {
             gap: 1,
           }}
         >
-          <Box
-            component={Link}
-            to="/"
-            aria-label="ClearTrail overview"
-            onClick={() => setMobileOpen(false)}
-            sx={{ display: 'inline-flex', minWidth: 0, borderRadius: 1 }}
-          >
-            <Brand />
-          </Box>
+          <BrandLink onClick={() => setMobileOpen(false)} />
           {!wide && (
             <IconButton
               aria-label="Close navigation"
@@ -259,7 +251,7 @@ export function AppShell() {
                 </Typography>
               </Box>
             ) : (
-              <Brand />
+              <BrandLink />
             )}
             <Box sx={{ flexGrow: 1 }} />
             {hasPermission(user.role, 'monitoring.read') && <AlertBell />}

@@ -23,7 +23,7 @@ import paymentReportImage from '../assets/landing/payment-report.webp';
 import paymentWarningImage from '../assets/landing/payment-warning.webp';
 import ringImage from '../assets/landing/ring.webp';
 import signInQuestionImage from '../assets/landing/sign-in-question.webp';
-import { Brand } from '../components/Brand';
+import { Brand, BrandLink } from '../components/Brand';
 import {
   clearGlass,
   colouredGlass,
@@ -589,7 +589,7 @@ export function LandingPage() {
             borderRadius: '20px',
           }}
         >
-          <Brand />
+          <BrandLink onClick={() => window.scrollTo({ top: 0 })} />
           <Box
             component="nav"
             aria-label="Page sections"
