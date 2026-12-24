@@ -6,7 +6,7 @@ import GlobalStyles from '@mui/material/GlobalStyles';
 import Link from '@mui/material/Link';
 import { keyframes } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
-import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import alertReasonsImage from '../assets/landing/alert-reasons.webp';
 import alertsPhoneImage from '../assets/landing/alerts-phone.webp';
@@ -27,12 +27,14 @@ import { Brand, BrandLink } from '../components/Brand';
 import {
   clearGlass,
   colouredGlass,
+  fallBehind,
   focusRing,
   glass,
   LOGO_COLOURS,
   riseUp,
   withScroll,
 } from '../components/glass';
+import { MoneyRing } from '../components/MoneyRing';
 import { ProductTour, type Feature } from '../components/ProductTour';
 import { PicturePanel, Screenshot } from '../components/Screenshot';
 import { UiIcon } from '../components/UiIcon';
@@ -270,7 +272,6 @@ const bigTitle = {
 
 const intoTheValley = keyframes`to { transform: scale(1.4); }`;
 const goAhead = keyframes`to { transform: none; }`;
-const fallBehind = keyframes`to { opacity: 0; transform: translateY(90px) scale(0.94); }`;
 const standUp = keyframes`
   from { transform: perspective(1400px) rotateX(18deg) scale(0.92); animation-timing-function: ease-out; }
 `;
@@ -527,6 +528,8 @@ function CountUp({ to }: { to: number }) {
 
 /** The public page at "/" for visitors who are not signed in. */
 export function LandingPage() {
+  // A click on the logo counts up. The ring then gets a new key, so it is built and played again.
+  const [showing, setShowing] = useState(0);
   return (
     <Box
       sx={{
@@ -589,7 +592,12 @@ export function LandingPage() {
             borderRadius: '20px',
           }}
         >
-          <BrandLink onClick={() => window.scrollTo({ top: 0 })} />
+          <BrandLink
+            onClick={() => {
+              window.scrollTo({ top: 0 });
+              setShowing((n) => n + 1);
+            }}
+          />
           <Box
             component="nav"
             aria-label="Page sections"
@@ -643,70 +651,80 @@ export function LandingPage() {
               sm: 'calc(min(100svh, var(--landscape-height) * 1.2) - 130px)',
               md: 'calc(min(100svh, var(--landscape-height)) - 130px)',
             },
-            pt: { xs: 4, md: 'clamp(32px, 6vh, 72px)' },
+            pt: { xs: 4, md: 'clamp(44px, 7vh, 80px)' },
             textAlign: 'center',
           }}
         >
-          <Box sx={withScroll(fallBehind, '0px 460px', 'scroll(root)')}>
-            <Typography
-              variant="h1"
-              sx={{
-                fontSize: {
-                  xs: 'clamp(1.875rem, 10.2vw, 3.25rem)',
-                  sm: 'clamp(3.25rem, 5.3vw, 4.75rem)',
-                },
-                letterSpacing: '-0.03em',
-                lineHeight: 1.04,
-              }}
-            >
-              Follow the money. <br />
-              Find the risk.
-            </Typography>
-            <Typography
-              sx={{
-                mt: 2.5,
-                fontSize: { xs: '1.0625rem', md: '1.1875rem' },
-                textWrap: 'balance',
-              }}
-            >
-              ClearTrail brings everyday banking and{' '}
-              <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
-                anti-money-laundering
-              </Box>{' '}
-              investigation into one system.
-            </Typography>
+          <Box sx={{ position: 'relative' }}>
             <Box
-              sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-                gap: 1.5,
-                mt: 3.5,
-              }}
+              sx={[
+                { position: 'relative', zIndex: 1 },
+                withScroll(fallBehind, '0px 460px', 'scroll(root)'),
+              ]}
             >
-              <Button
-                component={RouterLink}
-                to="/sign-in"
-                variant="contained"
-                size="large"
-                sx={{ ...colouredGlass, borderRadius: '14px' }}
-              >
-                Sign in
-              </Button>
-              <Button
-                href="#how-it-works"
-                variant="outlined"
-                size="large"
+              <Typography
+                variant="h1"
                 sx={{
-                  ...glass,
-                  ...focusRing,
-                  borderRadius: '14px',
-                  '&:hover': { bgcolor: '#fff' },
+                  fontSize: {
+                    xs: 'clamp(1.875rem, 10.2vw, 3.25rem)',
+                    sm: 'clamp(3.25rem, 5.3vw, 4.75rem)',
+                  },
+                  letterSpacing: '-0.03em',
+                  lineHeight: 1.04,
                 }}
               >
-                See how it works
-              </Button>
+                Follow the money. <br />
+                Find the risk.
+              </Typography>
+              <Typography
+                sx={{
+                  mt: 2.5,
+                  mx: 'auto',
+                  maxWidth: '34em',
+                  fontSize: { xs: '1.0625rem', md: '1.1875rem' },
+                  textWrap: 'balance',
+                }}
+              >
+                ClearTrail brings everyday banking and{' '}
+                <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                  anti-money-laundering
+                </Box>{' '}
+                investigation into one system.
+              </Typography>
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                  gap: 1.5,
+                  mt: 3.5,
+                }}
+              >
+                <Button
+                  component={RouterLink}
+                  to="/sign-in"
+                  variant="contained"
+                  size="large"
+                  sx={{ ...colouredGlass, borderRadius: '14px' }}
+                >
+                  Sign in
+                </Button>
+                <Button
+                  href="#how-it-works"
+                  variant="outlined"
+                  size="large"
+                  sx={{
+                    ...glass,
+                    ...focusRing,
+                    borderRadius: '14px',
+                    '&:hover': { bgcolor: '#fff' },
+                  }}
+                >
+                  See how it works
+                </Button>
+              </Box>
             </Box>
+            <MoneyRing key={showing} />
           </Box>
         </Container>
         <Container maxWidth={false} sx={{ ...pageWidth, pb: { xs: 3, md: 8 } }}>

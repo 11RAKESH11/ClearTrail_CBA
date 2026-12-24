@@ -110,6 +110,29 @@ describe('landing page', () => {
     await waitFor(() => expect(last).toHaveTextContent(/^81%/));
   });
 
+  it('tells an alert around the headline, and tells it again after a click on the logo', async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('scrollTo', vi.fn());
+    renderApp(<App />, '/');
+    const story = { name: 'Example of a circular flow' };
+    const list = await screen.findByRole('list', story);
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((card) => card.textContent),
+    ).toEqual([
+      '₹5,50,000 leavesat 10:05 am',
+      'Through two accounts₹5,30,000 is passed on',
+      '₹5,10,000 comes back2 hours 26 minutes later',
+      'Circular flow foundCritical · 100 points',
+    ]);
+
+    await userEvent.setup().click(screen.getByRole('link', { name: 'ClearTrail home' }));
+    expect(list).not.toBeInTheDocument();
+    expect(screen.getByRole('list', story)).toBeInTheDocument();
+  });
+
   it('is reached again with the Back button and with the logo', async () => {
     const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
     vi.stubGlobal('fetch', fetchMock);
