@@ -10,6 +10,7 @@ import alertsImage from '../assets/landing/alerts.webp';
 import approvalsImage from '../assets/landing/approvals.webp';
 import caseImage from '../assets/landing/case.webp';
 import networkImage from '../assets/landing/network.webp';
+import payeeNameImage from '../assets/landing/payee-name.webp';
 import { Brand } from '../components/Brand';
 import { UiIcon } from '../components/UiIcon';
 
@@ -38,6 +39,17 @@ const STEPS = [
   {
     title: 'A supervisor decides',
     text: 'Important actions wait for a second person, and every step is recorded.',
+  },
+];
+
+const PROTECTIONS = [
+  {
+    title: 'Know who you are paying',
+    text: 'For accounts at the same bank, the name is checked before a new payee is saved.',
+    image: payeeNameImage,
+    width: 884,
+    height: 548,
+    alt: 'Message that the name does not match the account, with the buttons Save anyway and Edit details',
   },
 ];
 
@@ -312,6 +324,51 @@ export function LandingPage() {
                   {title}
                 </Typography>
                 <Typography>{text}</Typography>
+              </Box>
+            ))}
+          </Box>
+        </Section>
+
+        <Section
+          id="safer-banking"
+          title="Safer everyday banking"
+          intro="What a customer sees before, during and after a payment."
+        >
+          <Box
+            component="ul"
+            sx={{
+              ...listReset,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              columnGap: 4,
+              rowGap: 7,
+            }}
+          >
+            {PROTECTIONS.map(({ title, text, image, ...size }) => (
+              <Box component="li" key={title}>
+                {/* A short picture stands in the middle. A long one runs out at the bottom. */}
+                <Box
+                  sx={{
+                    aspectRatio: '4 / 3',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    p: '9.5% 11%',
+                    bgcolor: '#eef2ff',
+                    borderRadius: '12px',
+                  }}
+                >
+                  <Box sx={{ my: 'auto' }}>
+                    <Screenshot src={image} {...size} />
+                  </Box>
+                </Box>
+                <Typography
+                  variant="h3"
+                  sx={{ fontSize: '1.25rem', letterSpacing: '-0.02em', mt: 2.5, mb: 0.75 }}
+                >
+                  {title}
+                </Typography>
+                <Typography sx={{ maxWidth: '52ch' }}>{text}</Typography>
               </Box>
             ))}
           </Box>
