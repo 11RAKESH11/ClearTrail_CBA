@@ -19,6 +19,7 @@ import { authRoutes, meRoutes } from './routes/auth';
 import { backtestRoutes, coverageRoutes } from './routes/backtests';
 import { beneficiaryRoutes } from './routes/beneficiaries';
 import { caseRoutes } from './routes/cases';
+import { counterRoutes } from './routes/counter';
 import { customerRoutes } from './routes/customers';
 import { historyRoutes, transactionRoutes } from './routes/history';
 import { moneyFlowRoutes } from './routes/money-flow';
@@ -146,6 +147,7 @@ export function createApp({ db, logger, settings }: AppDeps): Express {
   api.use('/transfers', paymentWarningRoutes(db, tokens));
   api.use('/transfers', postingRoutes(db, tokens, 'transfer'));
   api.use('/cash-transactions', postingRoutes(db, tokens, 'cash'));
+  api.use('/cash-transactions', counterRoutes(db, tokens));
   api.use('/transactions', paymentReportRoutes(db, tokens));
   api.use('/transactions', refundRoutes(db, tokens));
   api.use('/transactions', transactionRoutes(db, tokens));
