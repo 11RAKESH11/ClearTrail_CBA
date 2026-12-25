@@ -15,7 +15,10 @@ const session = (user: object) => ({ accessToken: 'token-1', expiresIn: 900, use
 const signedOut = () =>
   jsonResponse(401, { error: { code: 'UNAUTHENTICATED', message: 'Please sign in.' } });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 describe('landing page', () => {
   it('shows a signed-out visitor the landing page with a way to sign in', async () => {
@@ -204,6 +207,79 @@ describe('sign-in flow', () => {
     expect(calls.find((c) => c.key === 'POST /auth/login')?.body).toEqual({
       email: 'asha@demobank.test',
       password: 'a long test passphrase',
+    });
+  });
+
+  it('has a side for customers and a side for bank staff', async () => {
+    const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/sign-in');
+    const user = userEvent.setup();
+    const email = await screen.findByLabelText(/email/i);
+    expect(screen.getByRole('button', { name: 'Customer', pressed: true })).toBeInTheDocument();
+    expect(screen.getByText('See your money and send payments.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open an account' })).toBeInTheDocument();
+    await user.type(email, 'teller@demobank.test');
+
+    await user.click(screen.getByRole('button', { name: 'Bank staff' }));
+    expect(screen.getByRole('button', { name: 'Bank staff', pressed: true })).toBeInTheDocument();
+    expect(screen.getByText('Open your work for today.')).toBeInTheDocument();
+    expect(screen.getByText('No access yet? Ask your administrator.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open an account' })).not.toBeInTheDocument();
+    expect(email).toHaveValue('teller@demobank.test');
+  });
+
+  it('opens on the side of the last person, whatever side they had chosen', async () => {
+    const { fetchMock } = mockApi({
+      'POST /auth/refresh': signedOut,
+      'POST /auth/login': () =>
+        jsonResponse(200, session({ ...asha, fullName: 'Ravi Kumar', role: 'TELLER' })),
+      'POST /auth/logout': () => jsonResponse(204),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/sign-in');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/email/i), 'teller@demobank.test');
+    await user.type(screen.getByLabelText(/^password/i), 'a long test passphrase');
+    expect(screen.getByRole('button', { name: 'Customer', pressed: true })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('heading', { name: 'Who is next?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Ravi Kumar/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /sign out/i }));
+    expect(
+      await screen.findByRole('button', { name: 'Bank staff', pressed: true }),
+    ).toBeInTheDocument();
+  });
+
+  it('brings a new customer to the side for customers', async () => {
+    localStorage.setItem('cleartrail-sign-in-side', 'staff');
+    const { fetchMock, calls } = mockApi({
+      'POST /auth/refresh': signedOut,
+      'POST /auth/register': () => jsonResponse(201, { message: 'Your account is ready.' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp(<App />, '/register');
+    const user = userEvent.setup();
+    for (const [label, value] of [
+      [/^full name/i, 'Nila Varma'],
+      [/^email/i, 'nila@example.test'],
+      [/^phone number/i, '9876543210'],
+      [/^expected monthly income/i, '75,000'],
+      [/^password/i, 'a long test passphrase'],
+    ] as const) {
+      await user.click(await screen.findByLabelText(label));
+      await user.paste(value);
+    }
+    await user.click(screen.getByRole('combobox', { name: /^occupation/i }));
+    await user.click(screen.getAllByRole('option')[1]!);
+    await user.click(screen.getByRole('button', { name: 'Open account' }));
+
+    expect(await screen.findByText('Your account is ready.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Customer', pressed: true })).toBeInTheDocument();
+    expect(calls.find(({ key }) => key === 'POST /auth/register')?.body).toMatchObject({
+      fullName: 'Nila Varma',
+      declaredMonthlyTurnoverPaise: 7_500_000,
     });
   });
 

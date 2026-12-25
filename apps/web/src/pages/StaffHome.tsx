@@ -1,6 +1,5 @@
 import type { StaffRole } from '@cleartrail/core';
 import {
-  Alert,
   Box,
   Button,
   List,
@@ -12,21 +11,34 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { alertReasons, istDate, type AlertItem } from '../api/alerts';
+import { alertReasons, timeAgo, type AlertItem } from '../api/alerts';
 import { APPROVAL_KINDS, type ApprovalKind } from '../api/approvals';
 import { CASE_STATUSES, type CaseStatus } from '../api/cases';
 import { api } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
 import { AlertLevel, AlertStatusChip } from '../components/AlertDetailPanel';
-import { EmptyState, frame, framed, Section, StatusChip } from '../components/Page';
+import {
+  EmptyState,
+  Failed,
+  frame,
+  framed,
+  Section,
+  StartHere,
+  StartHereLoading,
+  StatusChip,
+} from '../components/Page';
 import { UiIcon } from '../components/UiIcon';
 import type { PageKey } from '../navigation';
 import { TellerHome } from './TellerHome';
 
 const number = new Intl.NumberFormat('en-IN');
+const indianDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+
+const counted = (many: number, one: string, more: string) =>
+  `${number.format(many)} ${many === 1 ? one : more}`;
 
 interface Page<T> {
   items: T[];
@@ -169,13 +181,9 @@ function ListPanel<T extends { id: string }>({
         </Box>
       )}
       {list.isError && (
-        <Alert
-          severity="error"
-          sx={{ m: 2 }}
-          action={<Button onClick={() => void list.refetch()}>Retry</Button>}
-        >
-          {list.error.message}
-        </Alert>
+        <Box sx={{ p: 2 }}>
+          <Failed retry={() => void list.refetch()}>{list.error.message}</Failed>
+        </Box>
       )}
       {list.data?.items.length === 0 && <EmptyState>{empty}</EmptyState>}
       {!!list.data?.items.length && (
@@ -220,9 +228,16 @@ function AlertPanel({ title, query, empty }: { title: string; query: string; emp
         primary: alert.customerName,
         secondary: alertReasons(alert),
         end: (
-          <Stack direction="row" gap={0.75} flexWrap="wrap" justifyContent="end">
-            <AlertStatusChip status={alert.status} />
-            <AlertLevel level={alert.level} />
+          <Stack
+            alignItems="end"
+            gap={0.25}
+            sx={{ flexShrink: 0, maxWidth: { xs: '55%', sm: 'none' } }}
+          >
+            <Stack direction="row" gap={0.75} flexWrap="wrap" justifyContent="end">
+              <AlertStatusChip status={alert.status} />
+              <AlertLevel level={alert.level} />
+            </Stack>
+            <Typography variant="caption">{timeAgo(alert.createdAt)}</Typography>
           </Stack>
         ),
       })}
@@ -244,10 +259,151 @@ interface ApprovalRow {
   createdAt: string;
 }
 
+const WAITING = '/approvals?status=PENDING&order=oldest&pageSize=6';
+const UNASSIGNED = 'open=true&assignee=UNASSIGNED';
+
+/** What a supervisor does first: decide what others wait for, then hand out alerts. */
+function NextDecision() {
+  const approvals = usePage<ApprovalRow>(WAITING);
+  const unassigned = usePage<AlertItem>(`/alerts?${UNASSIGNED}&pageSize=1`);
+  // The lists below tell when these could not be loaded.
+  if (approvals.isError || unassigned.isError) return null;
+  if (approvals.isPending || unassigned.isPending) return <StartHereLoading />;
+  const oldest = approvals.data.items[0];
+  if (oldest) {
+    return (
+      <StartHere
+        icon="approvals"
+        title={counted(
+          approvals.data.total,
+          'request is waiting for a decision',
+          'requests are waiting for a decision',
+        )}
+        to="/approvals"
+        action="Review requests"
+      >
+        The oldest came {timeAgo(oldest.createdAt)}: {APPROVAL_KINDS[oldest.kind].toLowerCase()},
+        asked for by {oldest.requesterName}.
+      </StartHere>
+    );
+  }
+  if (unassigned.data.total) {
+    return (
+      <StartHere
+        icon="alerts"
+        title={counted(unassigned.data.total, 'alert has nobody yet', 'alerts have nobody yet')}
+        to={`/alerts?${UNASSIGNED}`}
+        action="Hand out alerts"
+      >
+        Give each one to an investigator, the most serious first.
+      </StartHere>
+    );
+  }
+  return (
+    <StartHere icon="check" tone="success" title="Nothing is waiting for you">
+      No request needs a decision, and every open alert has an investigator.
+    </StartHere>
+  );
+}
+
+/** How many open alerts and cases each investigator has. */
+function Workload() {
+  const { id } = useUser();
+  const workload = useQuery({
+    queryKey: ['home', id, 'workload'],
+    queryFn: () => {
+      const today = indianDay.format(new Date());
+      return api<{
+        unassignedAlerts: number;
+        workload: { id: string; fullName: string; openAlerts: number; openCases: number }[];
+      }>(`/analytics/overview?section=operations&from=${today}&to=${today}`);
+    },
+  });
+  const people = [...(workload.data?.workload ?? [])]
+    .sort((a, b) => b.openAlerts - a.openAlerts || b.openCases - a.openCases)
+    .slice(0, 6)
+    .map((person) => ({
+      ...person,
+      note: `${counted(person.openAlerts, 'alert', 'alerts')} · ${counted(person.openCases, 'case', 'cases')}`,
+      colour: 'primary.main',
+    }));
+  const nobody = workload.data?.unassignedAlerts ?? 0;
+  const rows = nobody
+    ? [
+        ...people,
+        {
+          id: 'UNASSIGNED',
+          fullName: 'Nobody yet',
+          openAlerts: nobody,
+          note: counted(nobody, 'alert', 'alerts'),
+          colour: '#f0a13a',
+        },
+      ]
+    : people;
+  const most = Math.max(1, ...rows.map(({ openAlerts }) => openAlerts));
+  return (
+    <Section
+      flush
+      title="Work of the team"
+      action={
+        <Button component={Link} to="/dashboard" size="small">
+          Dashboard
+        </Button>
+      }
+    >
+      {workload.isPending && (
+        <Box role="status" aria-label="Loading the work of the team" sx={{ p: 2 }}>
+          <Skeleton variant="rounded" height={120} />
+        </Box>
+      )}
+      {workload.isError && (
+        <Box sx={{ p: 2 }}>
+          <Failed retry={() => void workload.refetch()}>{workload.error.message}</Failed>
+        </Box>
+      )}
+      {workload.data && !rows.length && <EmptyState>There are no investigators yet.</EmptyState>}
+      {!!rows.length && (
+        <List disablePadding aria-label="Work of the team">
+          {rows.map((row, index) => (
+            <ListItem key={row.id} disablePadding divider={index < rows.length - 1}>
+              <ListItemButton
+                component={Link}
+                to={`/alerts?open=true&assignee=${row.id}`}
+                sx={{ display: 'block', borderRadius: 0, px: { xs: 2, sm: 2.5 }, py: 1.25 }}
+              >
+                <Stack direction="row" justifyContent="space-between" gap={2}>
+                  <Typography variant="body2" fontWeight={600}>
+                    {row.fullName}
+                  </Typography>
+                  <Typography variant="body2">{row.note}</Typography>
+                </Stack>
+                <Box
+                  aria-hidden
+                  sx={{ mt: 0.75, height: 8, borderRadius: '4px', bgcolor: '#f3f4f7' }}
+                >
+                  <Box
+                    sx={{
+                      width: `${(row.openAlerts / most) * 100}%`,
+                      height: 1,
+                      borderRadius: '4px',
+                      bgcolor: row.colour,
+                    }}
+                  />
+                </Box>
+              </ListItemButton>
+            </ListItem>
+          ))}
+        </List>
+      )}
+    </Section>
+  );
+}
+
 function SupervisorHome() {
-  const approvals = usePage<ApprovalRow>('/approvals?status=PENDING&pageSize=6');
+  const approvals = usePage<ApprovalRow>(WAITING);
   return (
     <>
+      <NextDecision />
       <StatGrid>
         <StatCard
           label="Awaiting approval"
@@ -256,7 +412,7 @@ function SupervisorHome() {
           to="/approvals"
         />
         <AlertStat label="Open alerts" query="open=true" />
-        <AlertStat label="Unassigned alerts" query="open=true&assignee=UNASSIGNED" />
+        <AlertStat label="Unassigned alerts" query={UNASSIGNED} />
         <CaseStat label="Open cases" query="open=true" to="/cases?open=true" />
       </StatGrid>
       <PanelGrid>
@@ -265,20 +421,70 @@ function SupervisorHome() {
           query="open=true"
           empty="No open alerts right now."
         />
-        <ListPanel<ApprovalRow>
-          title="Awaiting your decision"
-          path="/approvals?status=PENDING&pageSize=6"
-          to="/approvals"
-          empty="Nothing awaiting approval."
-          render={(item) => ({
-            to: '/approvals',
-            primary: APPROVAL_KINDS[item.kind],
-            secondary: `${item.requesterName} · ${istDate.format(new Date(item.createdAt))}`,
-            end: <UiIcon name="arrowRight" sx={{ fontSize: 18, color: 'text.secondary' }} />,
-          })}
-        />
+        <Stack spacing={2.5}>
+          <ListPanel<ApprovalRow>
+            title="Awaiting your decision"
+            path={WAITING}
+            to="/approvals"
+            empty="Nothing awaiting approval."
+            render={(item) => ({
+              to: '/approvals',
+              primary: APPROVAL_KINDS[item.kind],
+              secondary: `${item.requesterName} · ${timeAgo(item.createdAt)}`,
+              end: <UiIcon name="arrowRight" sx={{ fontSize: 18, color: 'text.secondary' }} />,
+            })}
+          />
+          <Workload />
+        </Stack>
       </PanelGrid>
     </>
+  );
+}
+
+/** What an investigator can go on with: the most serious alert that waits for nobody else. */
+function NextAlert() {
+  const { id } = useUser();
+  const next = useQuery({
+    queryKey: ['home', id, 'next-alert'],
+    queryFn: () =>
+      api<{ alert: (AlertItem & { caseId: string | null; caseNumber: string | null }) | null }>(
+        '/alerts/next',
+      ),
+  });
+  if (next.isPending) return <StartHereLoading />;
+  if (next.isError) {
+    return (
+      <Failed retry={() => void next.refetch()}>
+        Could not find out what comes first. {next.error.message}
+      </Failed>
+    );
+  }
+  const { alert } = next.data;
+  if (!alert) {
+    return (
+      <StartHere icon="check" tone="success" title="Nothing is waiting for you">
+        No open alert needs you right now. New ones show up here by themselves.
+      </StartHere>
+    );
+  }
+  const since = `${alert.score} points, raised ${timeAgo(alert.createdAt)}`;
+  return (
+    <StartHere
+      icon={alert.caseId ? 'cases' : 'alerts'}
+      title={
+        <Stack component="span" direction="row" flexWrap="wrap" alignItems="center" gap={1}>
+          {alert.assigneeId ? 'Start with' : 'Take the alert about'} {alert.customerName}
+          <AlertLevel level={alert.level} />
+        </Stack>
+      }
+      to={alert.caseId ? `/cases?caseId=${alert.caseId}` : `/alerts?alertId=${alert.id}`}
+      action={alert.caseId ? 'Open the case' : 'Open the alert'}
+    >
+      {alert.caseNumber && `Case ${alert.caseNumber}: ${since}.`}
+      {!alert.caseNumber && (alert.assigneeId ? `${since}.` : `${since}. Nobody works on it yet.`)}
+      <br />
+      {alertReasons(alert)}
+    </StartHere>
   );
 }
 
@@ -287,6 +493,7 @@ function InvestigatorHome() {
   const mine = `open=true&assignee=${id}`;
   return (
     <>
+      <NextAlert />
       <StatGrid>
         <AlertStat label="My open alerts" query={mine} />
         <CaseStat
@@ -294,7 +501,7 @@ function InvestigatorHome() {
           query={`open=true&ownerId=${id}`}
           to="/cases?mine=1&open=true"
         />
-        <AlertStat label="Unassigned alerts" query="open=true&assignee=UNASSIGNED" />
+        <AlertStat label="Unassigned alerts" query={UNASSIGNED} />
         <AlertStat label="All open alerts" query="open=true" />
       </StatGrid>
       <PanelGrid>
@@ -377,22 +584,66 @@ function Actions({
   );
 }
 
+interface Health {
+  queueDepth: number;
+  oldestPendingAgeSeconds: number | null;
+  failedTotal: number;
+}
+
+/** Whether the payments are checked in time. A check normally takes a second or two. */
+function SystemState({ health }: { health: UseQueryResult<Health> }) {
+  const system = { to: '/system', action: 'Open system health' };
+  if (health.isPending) return <StartHereLoading />;
+  if (health.isError) {
+    return (
+      <StartHere {...system} icon="alerts" tone="danger" title="The system could not be checked">
+        {health.error.message}
+      </StartHere>
+    );
+  }
+  const { failedTotal, queueDepth, oldestPendingAgeSeconds } = health.data;
+  if (failedTotal) {
+    return (
+      <StartHere
+        {...system}
+        icon="alerts"
+        tone="danger"
+        title={counted(failedTotal, 'payment check has failed', 'payment checks have failed')}
+      >
+        Without them an alert could be missing. Run them again.
+      </StartHere>
+    );
+  }
+  const minutes = Math.floor((oldestPendingAgeSeconds ?? 0) / 60);
+  if (minutes) {
+    return (
+      <StartHere {...system} icon="history" tone="warning" title="Payment checks are late">
+        {counted(queueDepth, 'payment is', 'payments are')} waiting, the oldest for{' '}
+        {counted(minutes, 'minute', 'minutes')}.
+      </StartHere>
+    );
+  }
+  return (
+    <StartHere icon="check" tone="success" title="Payment checks are up to date">
+      No check has failed, and none has been waiting for more than a minute.
+    </StartHere>
+  );
+}
+
 function AdminHome() {
   const { id } = useUser();
-  const staff = usePage<{ id: string }>('/admin/users?pageSize=1');
+  const unprotected = usePage<{ id: string }>('/admin/users?status=ACTIVE&twoStep=off&pageSize=1');
   const rules = useQuery({
-    queryKey: ['rules', id],
-    queryFn: () => api<{ rules: { activeVersion: { enabled: boolean } | null }[] }>('/rules'),
+    queryKey: ['home', id, 'rules'],
+    queryFn: () => api<{ changesWaiting: number }>('/rules'),
   });
   const health = useQuery({
     queryKey: ['home', id, 'system-health'],
-    queryFn: () =>
-      api<{ queueDepth: number; failedTotal: number }>(
-        '/system/health?failedPage=1&failedPageSize=1',
-      ),
+    queryFn: () => api<Health>('/system/health?failedPage=1&failedPageSize=1'),
   });
   return (
     <>
+      <SystemState health={health} />
       <StatGrid>
         <StatCard
           label="Failed evaluations"
@@ -408,15 +659,15 @@ function AdminHome() {
           to="/system"
         />
         <StatCard
-          label="Rules enabled"
-          value={rules.data?.rules.filter(({ activeVersion }) => activeVersion?.enabled).length}
+          label="Rule changes awaiting approval"
+          value={rules.data?.changesWaiting}
           failed={rules.isError}
           to="/rules"
         />
         <StatCard
-          label="Staff users"
-          value={staff.data?.total}
-          failed={staff.isError}
+          label="Staff without two-step sign-in"
+          value={unprotected.data?.total}
+          failed={unprotected.isError}
           to="/admin/users"
         />
       </StatGrid>
