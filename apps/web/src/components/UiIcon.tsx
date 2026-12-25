@@ -36,6 +36,8 @@ const paths = {
   moneyOut: 'M7 17 17 7M8 7h9v9',
   menu: 'M4 6h16M4 12h16M4 18h16',
   close: 'm6 6 12 12M18 6 6 18',
+  check: 'm5 12.5 4.5 4.5L19 7.5',
+  bank: 'M4 10h16L12 4zm2.5 0v7m3.7-7v7m3.6-7v7m3.7-7v7M4 20h16',
   lock: 'M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Zm6 4v2',
   phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm3 15h2',
   signOut: 'M10 17v3H4V4h6v3m-1 5h11m-4-4 4 4-4 4',

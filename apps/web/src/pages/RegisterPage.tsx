@@ -73,7 +73,7 @@ export function RegisterPage() {
       });
       navigate('/sign-in', {
         replace: true,
-        state: { notice: result.message },
+        state: { notice: result.message, side: 'customer' },
       });
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) wait(err.retryAfterSeconds);
@@ -101,6 +101,7 @@ export function RegisterPage() {
       title="Open an account"
       subtitle="It takes about a minute. After that you can sign in."
       back="/sign-in"
+      side="customer"
       width={460}
     >
       <Stack component="form" spacing={2} onSubmit={handleSubmit} noValidate>
