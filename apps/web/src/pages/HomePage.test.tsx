@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
@@ -106,6 +106,25 @@ describe('greeting', () => {
     expect(await screen.findByRole('heading', { name: words })).toBeInTheDocument();
     expect(screen.getByText(/24 December/)).toBeInTheDocument();
   });
+});
+
+it('offers two-step sign-in until it is on', async () => {
+  const status = { since: null as string | null, recoveryCodesLeft: 0, compulsory: false };
+  openStartPage({ 'GET /auth/two-step': () => jsonResponse(200, status) });
+  expect(
+    await screen.findByRole('heading', { name: 'Turn on two-step sign-in' }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Turn it on' })).toHaveAttribute('href', '/two-step');
+
+  cleanup();
+  status.since = '2026-12-24T06:30:00Z';
+  const calls = openStartPage({ 'GET /auth/two-step': () => jsonResponse(200, status) });
+  expect(await screen.findByText('Across 1 account')).toBeInTheDocument();
+  await waitFor(() => expect(calls.map(({ key }) => key)).toContain('GET /auth/two-step'));
+  await waitFor(() =>
+    expect(screen.queryByRole('status', { name: 'Loading what comes first' })).toBeNull(),
+  );
+  expect(screen.queryByRole('heading', { name: 'Turn on two-step sign-in' })).toBeNull();
 });
 
 describe('accounts and activity', () => {

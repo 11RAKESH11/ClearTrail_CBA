@@ -1,6 +1,5 @@
 import { formatPaise, type TransactionType } from '@cleartrail/core';
 import {
-  Alert,
   Box,
   Button,
   List,
@@ -11,16 +10,23 @@ import {
   Typography,
 } from '@mui/material';
 import { useQueries } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { accountStatus, accountTypeLabel, useAccounts, type Account } from '../api/accounts';
 import { api } from '../api/client';
 import { useMoneyFlow, type MoneyFlow, type SpendingPurpose } from '../api/moneyFlow';
-import logo from '../assets/logo.svg';
+import { useTwoStepStatus } from '../api/twoStep';
 import { useUser } from '../auth/AuthProvider';
+import { BalanceCard } from '../components/BalanceCard';
 import { CashFlow, CashFlowLegend, MONEY_IN, MONEY_OUT, wholeRupees } from '../components/CashFlow';
-import { EmptyState, Section, StatusChip } from '../components/Page';
-import { UiIcon } from '../components/UiIcon';
+import { MoneyMovement } from '../components/MoneyMovement';
+import {
+  EmptyState,
+  Failed,
+  Section,
+  StartHere,
+  StartHereLoading,
+  StatusChip,
+} from '../components/Page';
 import { digits } from '../theme';
 
 const PERIOD_DAYS = 30;
@@ -35,13 +41,6 @@ const purposes: Record<SpendingPurpose, string> = {
 };
 
 const wholeNumber = new Intl.NumberFormat('en-IN');
-const activityTime = new Intl.DateTimeFormat('en-IN', {
-  day: 'numeric',
-  month: 'short',
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: 'Asia/Kolkata',
-});
 
 function Loading({ label, height }: { label: string; height: number }) {
   return (
@@ -51,70 +50,11 @@ function Loading({ label, height }: { label: string; height: number }) {
   );
 }
 
-function Failed({ children, retry }: { children: ReactNode; retry(): void }) {
-  return (
-    <Alert severity="error" action={<Button onClick={retry}>Retry</Button>}>
-      {children}
-    </Alert>
-  );
-}
-
 function formatTotal(accounts: Account[]) {
   const total = accounts.reduce((sum, account) => sum + BigInt(account.balancePaise), 0n);
   const amount = total < 0n ? -total : total;
   const paise = String(amount % 100n).padStart(2, '0');
   return `${total < 0n ? '-' : ''}₹${wholeNumber.format(amount / 100n)}.${paise}`;
-}
-
-/** The total of all accounts, drawn like a bank card. */
-function BalanceCard({ accounts }: { accounts: Account[] }) {
-  return (
-    <Box
-      sx={{
-        aspectRatio: '1.72',
-        width: '100%',
-        maxWidth: 420,
-        containerType: 'inline-size',
-        borderRadius: '16px',
-        color: '#ffffff',
-        background: `
-          radial-gradient(120% 90% at 85% 108%, rgba(255,255,255,0.22), transparent 60%),
-          linear-gradient(152deg, transparent 47%, rgba(255,255,255,0.13) 58%, transparent 70%),
-          linear-gradient(125deg, #5a2fd0, #6a39f5 60%, #5c2fdf)`,
-        boxShadow: '0 12px 26px rgba(90,47,208,0.28)',
-      }}
-    >
-      <Stack justifyContent="space-between" sx={{ height: 1, p: 2.5 }}>
-        <Box
-          component="img"
-          src={logo}
-          alt=""
-          sx={{ width: 118, filter: 'brightness(0) invert(1)' }}
-        />
-        <Box>
-          <Typography variant="body2" component="h3">
-            Total balance
-          </Typography>
-          <Typography
-            component="p"
-            sx={{
-              ...digits,
-              fontSize: 'clamp(1.25rem, 8.4cqw, 1.875rem)',
-              fontWeight: 600,
-              letterSpacing: '-0.03em',
-              lineHeight: 1.25,
-              overflowWrap: 'anywhere',
-            }}
-          >
-            {formatTotal(accounts)}
-          </Typography>
-          <Typography variant="body2" sx={{ mt: 0.25 }}>
-            Across {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
-          </Typography>
-        </Box>
-      </Stack>
-    </Box>
-  );
 }
 
 function MyAccounts({ accounts }: { accounts: Account[] }) {
@@ -128,7 +68,10 @@ function MyAccounts({ accounts }: { accounts: Account[] }) {
         gridTemplateColumns: { sm: 'minmax(0, 1fr) minmax(0, 1fr)', md: 'minmax(0, 1fr)' },
       }}
     >
-      <BalanceCard accounts={accounts} />
+      <BalanceCard
+        total={formatTotal(accounts)}
+        note={`Across ${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}`}
+      />
       <List disablePadding aria-label="Accounts" sx={{ mx: -1 }}>
         {accounts.map((account) => {
           const status = accountStatus(account);
@@ -333,46 +276,22 @@ function RecentActivity({ accounts }: { accounts: Account[] }) {
       {!!entries.length && !loading && (
         <>
           <List disablePadding aria-label="Recent transactions" sx={{ mx: -1, my: -0.75 }}>
-            {entries.map((entry, index) => {
-              const comesIn = entry.direction === 'CREDIT';
-              return (
-                <ListItem key={entry.id} disablePadding divider={index < entries.length - 1}>
-                  <ListItemButton
-                    component={Link}
-                    to={`/history?accountId=${entry.accountId}&transactionId=${entry.id}`}
-                    sx={{ gap: 1.5, px: 1, py: 1.4 }}
-                  >
-                    <Box
-                      aria-hidden
-                      sx={{
-                        display: 'grid',
-                        placeItems: 'center',
-                        width: 40,
-                        height: 40,
-                        flexShrink: 0,
-                        borderRadius: '10px',
-                        bgcolor: comesIn ? '#e3f6f2' : 'primary.light',
-                        color: comesIn ? '#017a63' : 'primary.main',
-                      }}
-                    >
-                      <UiIcon name={comesIn ? 'moneyIn' : 'moneyOut'} sx={{ fontSize: 19 }} />
-                    </Box>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography fontWeight={500} noWrap>
-                        {entryTitle(entry)}
-                      </Typography>
-                      <Typography variant="body2">
-                        {activityTime.format(new Date(entry.postedAt))}
-                      </Typography>
-                    </Box>
-                    <Typography sx={{ ...digits, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                      {comesIn ? '+' : '−'}
-                      {formatPaise(entry.amountPaise)}
-                    </Typography>
-                  </ListItemButton>
-                </ListItem>
-              );
-            })}
+            {entries.map((entry, index) => (
+              <ListItem key={entry.id} disablePadding divider={index < entries.length - 1}>
+                <ListItemButton
+                  component={Link}
+                  to={`/history?accountId=${entry.accountId}&transactionId=${entry.id}`}
+                  sx={{ gap: 1.5, px: 1, py: 1.4 }}
+                >
+                  <MoneyMovement
+                    comesIn={entry.direction === 'CREDIT'}
+                    title={entryTitle(entry)}
+                    postedAt={entry.postedAt}
+                    amountPaise={entry.amountPaise}
+                  />
+                </ListItemButton>
+              </ListItem>
+            ))}
           </List>
           <Button
             component={Link}
@@ -388,6 +307,18 @@ function RecentActivity({ accounts }: { accounts: Account[] }) {
   );
 }
 
+/** Offers two-step sign-in to a customer whose password alone opens the account. */
+function ProtectAccount() {
+  const twoStep = useTwoStepStatus();
+  if (twoStep.isPending) return <StartHereLoading />;
+  if (twoStep.isError || twoStep.data.since) return null;
+  return (
+    <StartHere icon="lock" title="Turn on two-step sign-in" to="/two-step" action="Turn it on">
+      Then a stolen password is not enough: signing in also needs a code from your phone.
+    </StartHere>
+  );
+}
+
 /** The customer's money at a glance: what there is, what came in, and where it went. */
 export function CustomerHome() {
   const accounts = useAccounts();
@@ -395,6 +326,7 @@ export function CustomerHome() {
   const list = accounts.data?.accounts;
   return (
     <Stack spacing={2}>
+      <ProtectAccount />
       {flow.isError && (
         <Failed retry={() => void flow.refetch()}>
           Could not load your money in and out. {flow.error.message}
