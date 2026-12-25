@@ -59,7 +59,9 @@ All seeded users use `DEMO_PASSWORD` from your development environment. Use sepa
 | supervisor@demobank.test    | Approvals, rule activation and audit verification        |
 | admin@demobank.test         | Staff access, drafts, backtests and system health        |
 
-1. As the teller, look up Asha Rao and deposit fictional money. As Asha, open a second account and transfer part of the balance. Download a statement from History and statements.
+Everybody signs in on the same page. Its two sides, Customer and Bank staff, only change what the page says: what somebody may see and do is decided by the role that the server keeps with the account. After signing in, the Overview page tells each person what to do first.
+
+1. As the teller, look up Asha Rao on the Overview page and deposit fictional money. As Asha, open a second account and transfer part of the balance. Download a statement from History and statements.
 2. Post a cash deposit above ₹10,00,000 to produce an R01 alert. As the investigator, claim the alert, inspect the rule evidence and create a case. Attach evidence and propose closure.
 3. As the supervisor, decide the case closure. Verify the audit chain from Audit. An administrator can draft a rule version and compare it against the active configuration in Rule lab.
 4. As Priya (`priya@demobank.test`), open Accounts and view the details of the savings account to see its full number. As Asha, add that number as a beneficiary under another name. ClearTrail warns that the name does not match the account.
@@ -80,6 +82,7 @@ All seeded users use `DEMO_PASSWORD` from your development environment. Use sepa
 | [Live alerts](docs/live-alerts.md)           | Shows staff a new alert within about five seconds, without a reload  | The bell, as the investigator or supervisor    |
 | [Fraud reports](docs/fraud-reports.md)       | Lets a customer report a payment. Staff can then refund what is left | The details of a payment, as a customer        |
 | [Two-step sign-in](docs/two-step-sign-in.md) | Asks for a code from the phone, so a stolen password is not enough   | The menu under your name, as anybody           |
+| Start pages                                  | Tell each person what to do first, such as the most serious alert    | Overview, as anybody                           |
 
 The first four only advise, and live alerts only announce. None of them creates an alert, blocks a payment or restricts an account. A fraud report does more: it raises an alert, and customers can lock their own accounts with it. Freezing anybody else's account, or refunding money from it, still takes two members of staff.
 
