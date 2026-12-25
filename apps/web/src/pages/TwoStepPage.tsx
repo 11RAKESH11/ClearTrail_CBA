@@ -4,22 +4,17 @@ import Button from '@mui/material/Button';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { api, ApiError, saveDownload } from '../api/client';
+import { useTwoStepStatus } from '../api/twoStep';
 import { useAuth, useUser } from '../auth/AuthProvider';
 import { CodeForm } from '../components/CodeForm';
 import { FormLayout } from '../components/FormLayout';
 import { Facts } from '../components/Page';
 import { PasswordField } from '../components/PasswordField';
-
-interface TwoStepStatus {
-  since: string | null;
-  recoveryCodesLeft: number;
-  compulsory: boolean;
-}
 
 interface NewKey {
   key: string;
@@ -35,8 +30,7 @@ export function TwoStepPage() {
   const { reloadUser, signOut } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const queryKey = ['two-step', user.id];
-  const status = useQuery({ queryKey, queryFn: () => api<TwoStepStatus>('/auth/two-step') });
+  const status = useTwoStepStatus();
   const [newKey, setNewKey] = useState<NewKey | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [asking, setAsking] = useState<'recovery-codes' | 'off' | null>(null);
@@ -50,7 +44,7 @@ export function TwoStepPage() {
       body: { code },
     });
     // Not awaited: the recovery codes are shown only once, so nothing may hold them up.
-    void queryClient.invalidateQueries({ queryKey });
+    void queryClient.invalidateQueries({ queryKey: ['two-step', user.id] });
     return answer;
   }
 
