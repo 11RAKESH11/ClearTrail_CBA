@@ -1,11 +1,16 @@
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Paper from '@mui/material/Paper';
+import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { Link } from 'react-router';
+import { UiIcon } from './UiIcon';
 
 export function PageHeader({
   title,
@@ -102,6 +107,15 @@ export function EmptyState({ children, action }: { children: ReactNode; action?:
   );
 }
 
+/** Says what could not be loaded, with a button to try again. */
+export function Failed({ children, retry }: { children: ReactNode; retry(): void }) {
+  return (
+    <Alert severity="error" action={<Button onClick={retry}>Retry</Button>}>
+      {children}
+    </Alert>
+  );
+}
+
 export type Tone = 'neutral' | 'info' | 'accent' | 'success' | 'warning' | 'danger';
 const tones: Record<Tone, { bgcolor: string; color: string }> = {
   neutral: { bgcolor: '#f2f4f7', color: '#000000' },
@@ -125,6 +139,87 @@ export function StatusChip({ label, tone = 'neutral' }: { label: string; tone?: 
         '& .MuiChip-label': { whiteSpace: 'normal', py: 0.25 },
       }}
     />
+  );
+}
+
+/** The purple field that stands out at the top of a start page. */
+export const highlight = {
+  p: { xs: 2, sm: 2.5 },
+  bgcolor: 'primary.light',
+  borderColor: '#e4dcfd',
+  boxShadow: 'none',
+};
+
+/** What comes first for this person: something to do, or that nothing is waiting. */
+export function StartHere({
+  icon,
+  title,
+  children,
+  tone = 'accent',
+  to,
+  action,
+}: {
+  icon: ComponentProps<typeof UiIcon>['name'];
+  title: ReactNode;
+  children: ReactNode;
+  tone?: Tone;
+  to?: string;
+  action?: string;
+}) {
+  const { bgcolor, color } = tones[tone];
+  return (
+    <Paper
+      sx={{
+        ...highlight,
+        ...(tone !== 'accent' && { bgcolor, borderColor: 'transparent' }),
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: { xs: 'flex-start', sm: 'center' },
+        gap: 2,
+      }}
+    >
+      <Box
+        aria-hidden
+        sx={{
+          display: 'grid',
+          placeItems: 'center',
+          width: 44,
+          height: 44,
+          flexShrink: 0,
+          borderRadius: '12px',
+          bgcolor: '#fff',
+          color: tone === 'accent' ? 'primary.main' : color,
+        }}
+      >
+        <UiIcon name={icon} sx={{ fontSize: 23 }} />
+      </Box>
+      <Box sx={{ flex: '1 1 180px', minWidth: 0 }}>
+        <Typography variant="h2" sx={{ textWrap: 'balance' }}>
+          {title}
+        </Typography>
+        <Typography variant="body2" component="div" sx={{ mt: 0.25, textWrap: 'pretty' }}>
+          {children}
+        </Typography>
+      </Box>
+      {to && (
+        <Button
+          component={Link}
+          to={to}
+          variant="contained"
+          sx={{ flex: { xs: '1 1 100%', sm: 'none' } }}
+        >
+          {action}
+        </Button>
+      )}
+    </Paper>
+  );
+}
+
+export function StartHereLoading() {
+  return (
+    <Box role="status" aria-label="Loading what comes first">
+      <Skeleton variant="rounded" height={86} sx={{ borderRadius: '16px' }} />
+    </Box>
   );
 }
 
