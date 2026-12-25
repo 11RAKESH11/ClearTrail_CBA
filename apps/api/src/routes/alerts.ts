@@ -57,6 +57,9 @@ const alertFields = [
   'alerts.version',
 ] as const;
 
+/** How serious an alert is, as a number to sort by. */
+const severity = sql`case alerts.level when 'CRITICAL' then 4 when 'HIGH' then 3 when 'MEDIUM' then 2 else 1 end`;
+
 function alertQuery(db: Db | DbTransaction) {
   return db
     .selectFrom('alerts')
@@ -125,10 +128,7 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
         .$if(filters.sort === 'unusual', (query) =>
           query.orderBy(alertScore('score'), (order) => order.desc().nullsLast()),
         )
-        .orderBy(
-          sql`case alerts.level when 'CRITICAL' then 4 when 'HIGH' then 3 when 'MEDIUM' then 2 else 1 end`,
-          'desc',
-        )
+        .orderBy(severity, 'desc')
         .orderBy('alerts.score', 'desc')
         .orderBy('alerts.created_at')
         .orderBy('alerts.id')
@@ -150,6 +150,35 @@ export function alertRoutes(db: Db, tokens: TokenService): Router {
       .orderBy('id')
       .execute();
     res.json({ items });
+  });
+
+  /** What an investigator can go on with: the most serious alert that waits for nobody else. */
+  router.get('/next', requirePermission('alerts.assign.self'), async (req, res) => {
+    const { userId } = authOf(req);
+    const alert = await alertQuery(db)
+      .leftJoin('case_alerts', 'case_alerts.alert_id', 'alerts.id')
+      .leftJoin('cases', 'cases.id', 'case_alerts.case_id')
+      .select([...alertFields, 'cases.id as caseId', 'cases.number as caseNumber'])
+      .select(reportedByCustomer.as('reported'))
+      .where((eb) =>
+        eb.or([eb('alerts.assignee_id', '=', userId), eb('alerts.assignee_id', 'is', null)]),
+      )
+      // What waits for a supervisor is not up to this person.
+      .where((eb) =>
+        eb.or([
+          eb('alerts.status', 'in', ['NEW', 'IN_REVIEW']),
+          eb('cases.status', '=', 'INVESTIGATING'),
+        ]),
+      )
+      .orderBy(severity, 'desc')
+      // Of two equally serious alerts, the own one comes before the one that nobody has.
+      .orderBy('alerts.assignee_id', (order) => order.asc().nullsLast())
+      .orderBy('alerts.score', 'desc')
+      .orderBy('alerts.created_at')
+      .orderBy('alerts.id')
+      .limit(1)
+      .executeTakeFirst();
+    res.json({ alert: alert ?? null });
   });
 
   router.get('/:id', async (req, res) => {
