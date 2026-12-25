@@ -24,6 +24,7 @@ import { AlertLevel, AlertStatusChip } from '../components/AlertDetailPanel';
 import { EmptyState, frame, framed, Section, StatusChip } from '../components/Page';
 import { UiIcon } from '../components/UiIcon';
 import type { PageKey } from '../navigation';
+import { TellerHome } from './TellerHome';
 
 const number = new Intl.NumberFormat('en-IN');
 
@@ -448,27 +449,6 @@ function AdminHome() {
         ]}
       />
     </>
-  );
-}
-
-function TellerHome() {
-  return (
-    <Actions
-      items={[
-        {
-          to: '/cash',
-          icon: 'cash',
-          title: 'Post a cash transaction',
-          description: 'Record a deposit or withdrawal at the counter.',
-        },
-        {
-          to: '/customers',
-          icon: 'customers',
-          title: 'Look up a customer',
-          description: 'Find a customer and open a new account for them.',
-        },
-      ]}
-    />
   );
 }
 

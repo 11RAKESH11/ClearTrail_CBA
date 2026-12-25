@@ -120,7 +120,7 @@ export function CustomerSearch({ onSelect, initialRisk }: CustomerSearchProps) {
         </Paper>
       )}
       {results.data && results.data.items.length > 0 && (
-        <Paper>
+        <Paper sx={{ overflow: 'hidden' }}>
           <TableContainer>
             <Table size="small" aria-label="Customer search results">
               <TableHead>
