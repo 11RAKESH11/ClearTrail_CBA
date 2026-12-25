@@ -18,7 +18,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { alertReasons } from '../api/alerts';
+import { alertReasons, timeAgo } from '../api/alerts';
 import { useAlertUpdates, useMarkAlertsSeen, type AlertUpdate } from '../api/alertUpdates';
 import { useUser } from '../auth/AuthProvider';
 import { AlertLevel } from './AlertDetailPanel';
@@ -37,17 +37,6 @@ const visuallyHidden = {
 
 const news = ({ isNew }: AlertUpdate) => (isNew ? 'New alert' : 'New activity');
 const alertLink = ({ id }: AlertUpdate) => `/alerts?alertId=${id}`;
-
-const relativeTime = new Intl.RelativeTimeFormat('en-IN', { numeric: 'auto' });
-function timeAgo(date: string): string {
-  const minutes = Math.floor((Date.now() - new Date(date).getTime()) / 60_000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return relativeTime.format(-minutes, 'minute');
-  const hours = Math.floor(minutes / 60);
-  return hours < 24
-    ? relativeTime.format(-hours, 'hour')
-    : relativeTime.format(-Math.floor(hours / 24), 'day');
-}
 
 /** Marks an alert this person has not looked at yet. */
 export function UnseenDot() {

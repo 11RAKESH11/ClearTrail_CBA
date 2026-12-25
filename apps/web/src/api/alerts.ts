@@ -150,3 +150,16 @@ export const istDate = new Intl.DateTimeFormat('en-IN', {
   timeStyle: 'short',
   timeZone: 'Asia/Kolkata',
 });
+
+const relativeTime = new Intl.RelativeTimeFormat('en-IN');
+
+/** How long ago something happened, in full minutes, hours or days. */
+export function timeAgo(date: string): string {
+  const minutes = Math.floor((Date.now() - new Date(date).getTime()) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return relativeTime.format(-minutes, 'minute');
+  const hours = Math.floor(minutes / 60);
+  return hours < 24
+    ? relativeTime.format(-hours, 'hour')
+    : relativeTime.format(-Math.floor(hours / 24), 'day');
+}
