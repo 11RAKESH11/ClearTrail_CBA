@@ -28,6 +28,7 @@ export const alertDispositions = ['FALSE_POSITIVE', 'INCONCLUSIVE'] as const;
 const listSchema = z.strictObject({
   kind: z.enum(kinds).optional(),
   status: z.enum(statuses).optional(),
+  order: z.enum(['newest', 'oldest']).default('newest'),
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
@@ -89,7 +90,7 @@ export function approvalRoutes(db: Db, tokens: TokenService): Router {
           'approvals.decided_at as decidedAt',
           'approvals.version',
         ])
-        .orderBy('approvals.created_at', 'desc')
+        .orderBy('approvals.created_at', query.order === 'oldest' ? 'asc' : 'desc')
         .orderBy('approvals.id')
         .limit(query.pageSize)
         .offset((query.page - 1) * query.pageSize)

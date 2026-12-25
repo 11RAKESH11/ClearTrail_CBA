@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { STAFF_ROLES } from '@cleartrail/core';
 import { Router } from 'express';
+import { sql } from 'kysely';
 import { z } from 'zod';
 import { writeAudit } from '../audit/audit';
 import { authenticate, authOf, requirePermission } from '../auth/middleware';
@@ -14,6 +15,7 @@ import { staffPolicy } from './two-step';
 const listSchema = z.object({
   role: z.enum(STAFF_ROLES).optional(),
   status: z.enum(['ACTIVE', 'DISABLED']).optional(),
+  twoStep: z.enum(['on', 'off']).optional(),
   q: z.string().trim().min(2).max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
@@ -78,6 +80,10 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
+const usesTwoStep = sql<boolean>`exists (
+  select from two_step_sign_in where user_id = users.id and confirmed_at is not null
+)`;
+
 export function adminUserRoutes(db: Db, tokens: TokenService): Router {
   const router = Router();
   router.use(authenticate(db, tokens), requirePermission('users.manage'));
@@ -87,6 +93,7 @@ export function adminUserRoutes(db: Db, tokens: TokenService): Router {
     let base = db.selectFrom('users').where('role', 'in', [...STAFF_ROLES]);
     if (query.role) base = base.where('role', '=', query.role);
     if (query.status) base = base.where('status', '=', query.status);
+    if (query.twoStep) base = base.where(usesTwoStep, '=', query.twoStep === 'on');
     if (query.q) {
       const pattern = `%${escapeLike(query.q)}%`;
       base = base.where((eb) =>
@@ -96,17 +103,7 @@ export function adminUserRoutes(db: Db, tokens: TokenService): Router {
     const [items, total, staffTwoStep] = await Promise.all([
       base
         .select(staffColumns)
-        .select((eb) =>
-          eb
-            .exists(
-              eb
-                .selectFrom('two_step_sign_in')
-                .select('user_id')
-                .whereRef('user_id', '=', 'users.id')
-                .where('confirmed_at', 'is not', null),
-            )
-            .as('two_step'),
-        )
+        .select(usesTwoStep.as('two_step'))
         .orderBy('full_name')
         .orderBy('id')
         .limit(query.pageSize)
@@ -116,7 +113,7 @@ export function adminUserRoutes(db: Db, tokens: TokenService): Router {
       staffPolicy(db),
     ]);
     res.json({
-      items: items.map((item) => ({ ...toStaff(item), twoStep: Boolean(item.two_step) })),
+      items: items.map((item) => ({ ...toStaff(item), twoStep: item.two_step })),
       total: Number(total.n),
       staffTwoStep,
     });

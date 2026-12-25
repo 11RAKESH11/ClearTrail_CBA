@@ -155,16 +155,24 @@ export function ruleRoutes(db: Db, tokens: TokenService): Router {
   router.use(authenticate(db, tokens), requirePermission('rules.read'));
 
   router.get('/', async (_req, res) => {
-    const rules = await db
+    const answer = await db
       .transaction()
       .setIsolationLevel('repeatable read')
       .execute(async (trx) => {
         const rows = await trx.selectFrom('aml_rules').select(ruleFields).orderBy('code').execute();
         const versions = await activeVersions(trx).select('rule_id as ruleId').execute();
         const active = new Map(versions.map(({ ruleId, ...version }) => [ruleId, version]));
-        return rows.map((rule) => ({ ...rule, activeVersion: active.get(rule.id) ?? null }));
+        const { changesWaiting } = await trx
+          .selectFrom('aml_rule_versions')
+          .select((eb) => eb.fn.countAll<number>().as('changesWaiting'))
+          .where('status', '=', 'PENDING_APPROVAL')
+          .executeTakeFirstOrThrow();
+        return {
+          rules: rows.map((rule) => ({ ...rule, activeVersion: active.get(rule.id) ?? null })),
+          changesWaiting,
+        };
       });
-    res.json({ rules });
+    res.json(answer);
   });
 
   router.get('/:id/versions', async (req, res) => {
