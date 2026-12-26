@@ -48,7 +48,7 @@ npm run dev              # starts PostgreSQL, applies migrations, runs API, work
 
 `npm run db:demo` builds 27 fictional customers with a year of history and three months of everyday banking, plus open and closed alerts, cases and approvals. Dates are relative to the day it runs, so run it shortly before a demonstration. Stop `npm run dev` first and allow about two minutes. The new database is checked before it takes over, and the old one is kept as `<name>_previous` until the next run.
 
-All seeded users use `DEMO_PASSWORD` from your development environment. Use separate browser profiles to keep simultaneous sign-ins independent.
+All seeded users use `DEMO_PASSWORD` from your development environment. The addresses below can be changed in `.env`, see `.env.example`. Use separate browser profiles to keep simultaneous sign-ins independent.
 
 | Email                       | Workflow                                                 |
 | --------------------------- | -------------------------------------------------------- |
@@ -65,7 +65,7 @@ Everybody signs in on the same page. Its two sides, Customer and Bank staff, onl
 2. Post a cash deposit above ₹10,00,000 to produce an R01 alert. As the investigator, claim the alert, inspect the rule evidence and create a case. Attach evidence and propose closure.
 3. As the supervisor, decide the case closure. Verify the audit chain from Audit. An administrator can draft a rule version and compare it against the active configuration in Rule lab.
 4. As Priya (`priya@demobank.test`), open Accounts and view the details of the savings account to see its full number. As Asha, add that number as a beneficiary under another name. ClearTrail warns that the name does not match the account.
-5. As the investigator, open Fraud rings to follow money that went round a circle of three customers. Open an alert to see its ML score.
+5. As the investigator, open Dashboard to see how much money moved each day and which days raised an alert. Most figures open the list behind them. Then open Fraud rings to follow money that went round a circle of three customers. Open an alert to see its ML score.
 6. Keep the investigator's Alert queue open in one window. In a second window beside it, transfer ₹75,000 from Asha's savings account to the saved payee Farhan Ali. ClearTrail warns that this is unusual for her and asks one question. Answer it and choose Pay anyway. Within about five seconds, a message appears in the investigator's window, the bell counts one more and Asha is in the queue. Her alert shows the warning and her answer.
 7. As Asha, open that payment from the Overview page and choose Report this payment, then "I did not make this payment". Leave the lock ticked and send it. The bell rings again, this time about Farhan Ali. Open the alert and request a freeze. As the supervisor, approve it in Approvals. Farhan (`farhan@demobank.test`) can no longer send the money on. Asha's account is locked too, and the same alert has the button to request an unlock.
 8. As the investigator, open the alert again and choose Request refund to Asha Rao. As the supervisor, approve it in Approvals. Asha's payment now says Refunded, and the ₹75,000 is back in her account, even though it is still locked.
