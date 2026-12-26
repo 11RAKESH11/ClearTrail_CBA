@@ -92,7 +92,7 @@ describe('landing page', () => {
   it('counts up to the measured results when they come into view', async () => {
     const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
     vi.stubGlobal('fetch', fetchMock);
-    let comeIntoView = () => {};
+    let comeIntoView: (() => void) | undefined;
     vi.stubGlobal(
       'IntersectionObserver',
       class {
@@ -108,28 +108,33 @@ describe('landing page', () => {
       await screen.findByRole('region', { name: 'Tested before it was used' }),
     ).getAllByRole('listitem')[2];
     expect(last).toHaveTextContent(/^81%/);
-    comeIntoView();
+    // The page starts to watch the numbers a moment after it has shown them.
+    await waitFor(() => expect(comeIntoView).toBeDefined());
+    comeIntoView?.();
     await waitFor(() => expect(last).toHaveTextContent(/^[1-7]?\d%/));
     await waitFor(() => expect(last).toHaveTextContent(/^81%/));
   });
 
-  it('tells an alert around the headline, and tells it again after a click on the logo', async () => {
+  it('follows the money beside the headline, and again after a click on the logo', async () => {
     const { fetchMock } = mockApi({ 'POST /auth/refresh': signedOut });
     vi.stubGlobal('fetch', fetchMock);
     vi.stubGlobal('scrollTo', vi.fn());
     renderApp(<App />, '/');
-    const story = { name: 'Example of a circular flow' };
+    const story = { name: 'Where ₹5,50,000 went' };
     const list = await screen.findByRole('list', story);
     expect(
       within(list)
         .getAllByRole('listitem')
-        .map((card) => card.textContent),
+        .map((stop) => stop.textContent),
     ).toEqual([
-      '₹5,50,000 leavesat 10:05 am',
-      'Through two accounts₹5,30,000 is passed on',
-      '₹5,10,000 comes back2 hours 26 minutes later',
-      'Circular flow foundCritical · 100 points',
+      'RMRohan MalhotraSent at 10:05 am₹5,50,000',
+      'PDPriya DeshmukhPassed on at 11:18 am₹5,30,000',
+      'KOKaran OberoiSent back at 12:31 pm₹5,10,000',
+      'RMRohan MalhotraBack where it started',
     ]);
+    expect(screen.getByRole('figure')).toHaveTextContent(
+      /Circular flow foundCritical93% came back in 2 hours 26 minutes$/,
+    );
 
     await userEvent.setup().click(screen.getByRole('link', { name: 'ClearTrail home' }));
     expect(list).not.toBeInTheDocument();

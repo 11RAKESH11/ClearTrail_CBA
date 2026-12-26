@@ -34,7 +34,7 @@ import {
   riseUp,
   withScroll,
 } from '../components/glass';
-import { MoneyRing } from '../components/MoneyRing';
+import { MoneyTrail } from '../components/MoneyTrail';
 import { ProductTour, type Feature } from '../components/ProductTour';
 import { PicturePanel, Screenshot } from '../components/Screenshot';
 import { UiIcon } from '../components/UiIcon';
@@ -528,7 +528,7 @@ function CountUp({ to }: { to: number }) {
 
 /** The public page at "/" for visitors who are not signed in. */
 export function LandingPage() {
-  // A click on the logo counts up. The ring then gets a new key, so it is built and played again.
+  // A click on the logo counts up. The trail then gets a new key, so it is built and drawn again.
   const [showing, setShowing] = useState(0);
   return (
     <Box
@@ -652,13 +652,25 @@ export function LandingPage() {
               md: 'calc(min(100svh, var(--landscape-height)) - 130px)',
             },
             pt: { xs: 4, md: 'clamp(44px, 7vh, 80px)' },
-            textAlign: 'center',
+            pb: 4,
           }}
         >
-          <Box sx={{ position: 'relative' }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: 'minmax(0, 560px)',
+                md: 'minmax(0, 1fr) minmax(0, clamp(366px, 40vw, 560px))',
+              },
+              justifyContent: 'center',
+              alignItems: 'start',
+              gap: 5,
+            }}
+          >
             <Box
               sx={[
-                { position: 'relative', zIndex: 1 },
+                // On a wide screen the text begins below the logo.
+                { pl: { md: 3 }, pt: { md: 3 }, textAlign: { xs: 'center', md: 'left' } },
                 withScroll(fallBehind, '0px 460px', 'scroll(root)'),
               ]}
             >
@@ -667,7 +679,7 @@ export function LandingPage() {
                 sx={{
                   fontSize: {
                     xs: 'clamp(1.875rem, 10.2vw, 3.25rem)',
-                    sm: 'clamp(3.25rem, 5.3vw, 4.75rem)',
+                    md: 'clamp(3.25rem, 5.8vw, 5.75rem)',
                   },
                   letterSpacing: '-0.03em',
                   lineHeight: 1.04,
@@ -679,8 +691,7 @@ export function LandingPage() {
               <Typography
                 sx={{
                   mt: 2.5,
-                  mx: 'auto',
-                  maxWidth: '34em',
+                  maxWidth: { md: '28em' },
                   fontSize: { xs: '1.0625rem', md: '1.1875rem' },
                   textWrap: 'balance',
                 }}
@@ -695,7 +706,7 @@ export function LandingPage() {
                 sx={{
                   display: 'flex',
                   flexWrap: 'wrap',
-                  justifyContent: 'center',
+                  justifyContent: { xs: 'center', md: 'start' },
                   gap: 1.5,
                   mt: 3.5,
                 }}
@@ -724,7 +735,7 @@ export function LandingPage() {
                 </Button>
               </Box>
             </Box>
-            <MoneyRing key={showing} />
+            <MoneyTrail key={showing} />
           </Box>
         </Container>
         <Container maxWidth={false} sx={{ ...pageWidth, pb: { xs: 3, md: 8 } }}>
