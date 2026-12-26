@@ -11,6 +11,11 @@ export const digits = {
   fontVariantNumeric: 'tabular-nums',
 };
 
+/** The frame of a control in use by keyboard. Its neighbours would cover one on the outside. */
+const focusInside = {
+  '&:focus-visible': { outline: `2px solid ${purple}`, outlineOffset: -2 },
+};
+
 export const theme = createTheme({
   palette: {
     primary: { main: purple, dark: '#5226cf', light: '#f1ecff', contrastText: '#ffffff' },
@@ -82,6 +87,7 @@ export const theme = createTheme({
       },
     },
     MuiIconButton: { styleOverrides: { root: { borderRadius: 10 } } },
+    MuiToggleButton: { styleOverrides: { root: focusInside } },
     MuiTextField: { defaultProps: { size: 'small', fullWidth: true } },
     MuiOutlinedInput: {
       styleOverrides: {
@@ -161,6 +167,7 @@ export const theme = createTheme({
           fontWeight: 500,
           minWidth: 0,
           minHeight: 46,
+          ...focusInside,
         },
       },
     },
