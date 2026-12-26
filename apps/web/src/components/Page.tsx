@@ -269,11 +269,14 @@ export function StatusTabs({
   value,
   options,
   onChange,
+  inCard = true,
 }: {
   label: string;
   value: string;
   options: readonly (readonly [value: string, label: string])[];
   onChange(value: string): void;
+  /** Tabs at the top of a card keep a distance to its edge. */
+  inCard?: boolean;
 }) {
   return (
     <Tabs
@@ -283,7 +286,7 @@ export function StatusTabs({
       scrollButtons="auto"
       allowScrollButtonsMobile
       aria-label={label}
-      sx={{ px: { xs: 0.5, sm: 1 }, borderBottom: 1, borderColor: 'divider' }}
+      sx={{ px: inCard ? { xs: 0.5, sm: 1 } : 0, borderBottom: 1, borderColor: 'divider' }}
     >
       {options.map(([option, text]) => (
         <Tab key={option} value={option} label={text} />

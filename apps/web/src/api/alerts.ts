@@ -58,10 +58,11 @@ export interface AlertItem {
 }
 
 const ruleNames = new Map<string, string>(RULE_CATALOGUE.map(({ code, name }) => [code, name]));
+export const ruleName = (code: string) => ruleNames.get(code) ?? code;
 
 /** Why an alert was raised, in a few words. What a customer said comes before what rules found. */
 export function alertReasons({ reported, ruleCodes }: Pick<AlertItem, 'reported' | 'ruleCodes'>) {
-  const rules = ruleCodes.map((code) => ruleNames.get(code) ?? code);
+  const rules = ruleCodes.map(ruleName);
   return (reported ? [PAYMENT_REPORTED, ...rules] : rules).join(' · ');
 }
 
