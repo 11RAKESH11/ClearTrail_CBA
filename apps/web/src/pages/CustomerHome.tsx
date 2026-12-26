@@ -17,7 +17,8 @@ import { useMoneyFlow, type MoneyFlow, type SpendingPurpose } from '../api/money
 import { useTwoStepStatus } from '../api/twoStep';
 import { useUser } from '../auth/AuthProvider';
 import { BalanceCard } from '../components/BalanceCard';
-import { CashFlow, CashFlowLegend, MONEY_IN, MONEY_OUT, wholeRupees } from '../components/CashFlow';
+import { CashFlow, CashFlowLegend, MONEY_IN, MONEY_OUT } from '../components/CashFlow';
+import { wholeRupees } from '../components/figures';
 import { MoneyMovement } from '../components/MoneyMovement';
 import {
   EmptyState,

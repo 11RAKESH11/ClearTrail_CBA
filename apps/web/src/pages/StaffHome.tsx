@@ -20,6 +20,7 @@ import { CASE_STATUSES, type CaseStatus } from '../api/cases';
 import { api } from '../api/client';
 import { useUser } from '../auth/AuthProvider';
 import { AlertLevel, AlertStatusChip } from '../components/AlertDetailPanel';
+import { counted, number } from '../components/figures';
 import {
   EmptyState,
   Failed,
@@ -34,11 +35,7 @@ import { UiIcon } from '../components/UiIcon';
 import type { PageKey } from '../navigation';
 import { TellerHome } from './TellerHome';
 
-const number = new Intl.NumberFormat('en-IN');
 const indianDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
-
-const counted = (many: number, one: string, more: string) =>
-  `${number.format(many)} ${many === 1 ? one : more}`;
 
 interface Page<T> {
   items: T[];

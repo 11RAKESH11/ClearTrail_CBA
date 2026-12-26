@@ -1,6 +1,7 @@
 import { Box, Stack, Tooltip, Typography } from '@mui/material';
 import type { MoneyFlow } from '../api/moneyFlow';
 import { digits } from '../theme';
+import { amountSteps, wholeRupees } from './figures';
 import { EmptyState } from './Page';
 
 /** These two stay apart for colour-blind readers too. */
@@ -9,12 +10,10 @@ export const MONEY_OUT = '#6a39f5';
 
 const HEIGHT = 226;
 const FEWEST_MONTHS = 4;
-const LOWEST_TOP_PAISE = 40_000;
 
-const rupees = { style: 'currency', currency: 'INR' } as const;
-const whole = new Intl.NumberFormat('en-IN', { ...rupees, maximumFractionDigits: 0 });
 const short = new Intl.NumberFormat('en-IN', {
-  ...rupees,
+  style: 'currency',
+  currency: 'INR',
   notation: 'compact',
   minimumFractionDigits: 0,
   maximumFractionDigits: 1,
@@ -25,16 +24,6 @@ const monthAndYear = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric',
   timeZone: 'UTC',
 });
-
-export const wholeRupees = (paise: number) => whole.format(Math.round(paise / 100));
-
-/** Round amounts from zero to just above the highest bar, at most four steps apart. */
-function scale(highest: number) {
-  const top = Math.max(highest, LOWEST_TOP_PAISE);
-  const unit = 10 ** Math.floor(Math.log10(top / 4));
-  const step = unit * ([1, 2, 2.5, 5].find((size) => size * unit >= top / 4) ?? 10);
-  return Array.from({ length: Math.ceil(top / step) + 1 }, (_, index) => index * step);
-}
 
 function Bar({ share, colour }: { share: number; colour: string }) {
   return (
@@ -72,7 +61,9 @@ export function CashFlow({ months }: { months: MoneyFlow['months'] }) {
   if (first < 0) return <EmptyState>Money that comes in or goes out will show here.</EmptyState>;
 
   const shown = months.slice(Math.min(first, months.length - FEWEST_MONTHS));
-  const lines = scale(Math.max(...shown.flatMap(({ inPaise, outPaise }) => [inPaise, outPaise])));
+  const lines = amountSteps(
+    Math.max(...shown.flatMap(({ inPaise, outPaise }) => [inPaise, outPaise])),
+  );
   const top = lines.at(-1) ?? 1;
   return (
     <Box role="group" aria-label="Cash flow by month" sx={{ position: 'relative', ml: 7, mt: 1.5 }}>
