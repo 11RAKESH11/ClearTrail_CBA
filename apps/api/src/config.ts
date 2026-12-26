@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PASSWORD_MIN_LENGTH, passwordProblem } from '@cleartrail/core';
 import { z } from 'zod';
 
 // Load the repository's .env if present. Existing environment variables take precedence.
@@ -15,7 +16,10 @@ const bool = z
   .default('true')
   .transform((v) => v === 'true');
 
-const schema = z.object({
+const onThisComputer = (origin: string) =>
+  ['localhost', '127.0.0.1'].includes(new URL(origin).hostname);
+
+const settings = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_PORT: z.coerce.number().int().positive().default(3290),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -30,8 +34,24 @@ const schema = z.object({
     .transform((value) => value === 'true'),
   LOGIN_IP_LIMIT: z.coerce.number().int().positive().default(30),
   REGISTER_IP_LIMIT: z.coerce.number().int().positive().default(10),
-  DEMO_PASSWORD: z.string().min(15).optional(),
+  DEMO_PASSWORD: z.string().min(1).optional(),
+  // Where the five main demonstration users sign in. The others keep their address.
+  DEMO_CUSTOMER_EMAIL: z.email().default('asha@demobank.test'),
+  DEMO_TELLER_EMAIL: z.email().default('teller@demobank.test'),
+  DEMO_INVESTIGATOR_EMAIL: z.email().default('investigator@demobank.test'),
+  DEMO_SUPERVISOR_EMAIL: z.email().default('supervisor@demobank.test'),
+  DEMO_ADMIN_EMAIL: z.email().default('admin@demobank.test'),
 });
+
+// Everybody who can reach the application could try an easy password, so it must stay local.
+const schema = settings.refine(
+  ({ APP_ORIGIN, DEMO_PASSWORD }) =>
+    !DEMO_PASSWORD || onThisComputer(APP_ORIGIN) || !passwordProblem(DEMO_PASSWORD),
+  {
+    path: ['DEMO_PASSWORD'],
+    message: `needs ${PASSWORD_MIN_LENGTH} characters, unless APP_ORIGIN is on localhost`,
+  },
+);
 
 export type Config = z.infer<typeof schema>;
 

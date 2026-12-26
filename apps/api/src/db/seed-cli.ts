@@ -16,15 +16,20 @@ if (config.NODE_ENV === 'production') {
   throw new Error('Demonstration users must not be seeded in production');
 }
 if (!config.DEMO_PASSWORD) {
-  throw new Error('Set DEMO_PASSWORD (at least 15 characters) in .env before seeding');
+  throw new Error('Set DEMO_PASSWORD in .env before seeding');
 }
 
 const people: { email: string; fullName: string; role: Role; customer?: OccupationCode }[] = [
-  { email: 'admin@demobank.test', fullName: 'Farah Khan', role: 'ADMIN' },
-  { email: 'supervisor@demobank.test', fullName: 'Joseph Mathew', role: 'SUPERVISOR' },
-  { email: 'investigator@demobank.test', fullName: 'Meera Iyer', role: 'INVESTIGATOR' },
-  { email: 'teller@demobank.test', fullName: 'Ravi Kumar', role: 'TELLER' },
-  { email: 'asha@demobank.test', fullName: 'Asha Rao', role: 'CUSTOMER', customer: 'SALARIED' },
+  { email: config.DEMO_ADMIN_EMAIL, fullName: 'Farah Khan', role: 'ADMIN' },
+  { email: config.DEMO_SUPERVISOR_EMAIL, fullName: 'Joseph Mathew', role: 'SUPERVISOR' },
+  { email: config.DEMO_INVESTIGATOR_EMAIL, fullName: 'Meera Iyer', role: 'INVESTIGATOR' },
+  { email: config.DEMO_TELLER_EMAIL, fullName: 'Ravi Kumar', role: 'TELLER' },
+  {
+    email: config.DEMO_CUSTOMER_EMAIL,
+    fullName: 'Asha Rao',
+    role: 'CUSTOMER',
+    customer: 'SALARIED',
+  },
 ];
 
 const db = createDb(config.DATABASE_URL);
