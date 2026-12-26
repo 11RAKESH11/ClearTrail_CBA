@@ -1,5 +1,4 @@
 import type { Executor } from '../db/database';
-
 export interface AuditEvent {
   actorId: string | null;
   action: string;
