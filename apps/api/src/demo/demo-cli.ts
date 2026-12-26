@@ -11,7 +11,7 @@ import { seedDefaultRules } from '../monitoring/rules';
 import { createBank } from './bank';
 import { startDemoClock } from './clock';
 import { openOffice } from './office';
-import { STAFF, type StaffKey } from './people';
+import { signInEmails, STAFF, type StaffKey } from './people';
 import { planStory } from './story';
 
 /**
@@ -39,7 +39,7 @@ async function build(db: Db) {
   const clock = await startDemoClock(db);
   try {
     const finish = clock.now();
-    const bank = createBank(db, clock, await hashPassword(password));
+    const bank = createBank(db, clock, await hashPassword(password), signInEmails(config));
     await clock.set(finish - 430 * 86_400_000);
     // Default rules are dated from the start of the demonstration bank.
     await db.deleteFrom('aml_rule_versions').execute();

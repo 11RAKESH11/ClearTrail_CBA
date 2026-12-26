@@ -3,7 +3,7 @@ import type { Express } from 'express';
 import type { Db } from '../db/database';
 import type { Bank } from './bank';
 import type { DemoClock } from './clock';
-import { STAFF, type PersonKey, type StaffKey } from './people';
+import type { PersonKey, StaffKey } from './people';
 
 type Json = Record<string, unknown>;
 type CaseOutcome = 'SUSPICIOUS_SIMULATED' | 'NOT_SUSPICIOUS' | 'INCONCLUSIVE';
@@ -44,7 +44,7 @@ export async function openOffice(
     let token = tokens.get(as);
     if (!token || clock.now() - token.at > 10 * 60_000) {
       const { accessToken } = await send<{ accessToken: string }>('/auth/login', {
-        email: STAFF[as].email,
+        email: bank.emailOf(as),
         password,
       });
       token = { value: accessToken, at: clock.now() };

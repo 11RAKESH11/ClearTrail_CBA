@@ -1,13 +1,14 @@
 import type { OccupationCode, Role } from '@cleartrail/core';
+import type { Config } from '../config';
 
 /** Fictional staff. Every demonstration user shares DEMO_PASSWORD. */
 export const STAFF = {
-  admin: { email: 'admin@demobank.test', fullName: 'Farah Khan', role: 'ADMIN' },
-  supervisor: { email: 'supervisor@demobank.test', fullName: 'Joseph Mathew', role: 'SUPERVISOR' },
-  meera: { email: 'investigator@demobank.test', fullName: 'Meera Iyer', role: 'INVESTIGATOR' },
-  arjun: { email: 'investigator2@demobank.test', fullName: 'Arjun Menon', role: 'INVESTIGATOR' },
-  teller: { email: 'teller@demobank.test', fullName: 'Ravi Kumar', role: 'TELLER' },
-} as const satisfies Record<string, { email: string; fullName: string; role: Role }>;
+  admin: { fullName: 'Farah Khan', role: 'ADMIN' },
+  supervisor: { fullName: 'Joseph Mathew', role: 'SUPERVISOR' },
+  meera: { fullName: 'Meera Iyer', role: 'INVESTIGATOR' },
+  arjun: { fullName: 'Arjun Menon', role: 'INVESTIGATOR' },
+  teller: { fullName: 'Ravi Kumar', role: 'TELLER' },
+} as const satisfies Record<string, { fullName: string; role: Role }>;
 export type StaffKey = keyof typeof STAFF;
 
 export interface Person {
@@ -66,6 +67,19 @@ export const PEOPLE = {
   karan: person('Karan Oberoi', 'SELF_EMPLOYED', 150_000, 98, [25_000], 0.1),
 } satisfies Record<string, Person>;
 export type PersonKey = keyof typeof PEOPLE;
+
+/** Tells with which address somebody signs in. */
+export function signInEmails(config: Config) {
+  const chosen: Partial<Record<PersonKey | StaffKey, string>> = {
+    asha: config.DEMO_CUSTOMER_EMAIL,
+    teller: config.DEMO_TELLER_EMAIL,
+    meera: config.DEMO_INVESTIGATOR_EMAIL,
+    arjun: 'investigator2@demobank.test',
+    supervisor: config.DEMO_SUPERVISOR_EMAIL,
+    admin: config.DEMO_ADMIN_EMAIL,
+  };
+  return (key: PersonKey | StaffKey) => chosen[key] ?? `${key}@demobank.test`;
+}
 
 function person(
   name: string,

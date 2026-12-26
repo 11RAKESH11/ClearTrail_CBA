@@ -24,7 +24,12 @@ export interface OutsidePayee {
 export type Payee = PersonKey | OutsidePayee;
 
 /** Customer activity on the simulated clock, posted and evaluated by the application services. */
-export function createBank(db: Db, clock: DemoClock, passwordHash: string) {
+export function createBank(
+  db: Db,
+  clock: DemoClock,
+  passwordHash: string,
+  emailOf: (key: PersonKey | StaffKey) => string,
+) {
   const users = new Map<PersonKey | StaffKey, string>();
   const customers = new Map<PersonKey, string>();
   const accounts = new Map<PersonKey, string>();
@@ -95,12 +100,13 @@ export function createBank(db: Db, clock: DemoClock, passwordHash: string) {
     customerId: (key: PersonKey) => known(customers, key),
     accountId: (key: PersonKey) => known(accounts, key),
     userId: (key: PersonKey | StaffKey) => known(users, key),
+    emailOf,
 
     async addStaff(key: StaffKey) {
-      const { email, fullName, role } = STAFF[key];
+      const { fullName, role } = STAFF[key];
       const { id } = await db
         .insertInto('users')
-        .values({ email, full_name: fullName, role, password_hash: passwordHash })
+        .values({ email: emailOf(key), full_name: fullName, role, password_hash: passwordHash })
         .returning('id')
         .executeTakeFirstOrThrow();
       users.set(key, id);
@@ -112,7 +118,7 @@ export function createBank(db: Db, clock: DemoClock, passwordHash: string) {
         const user = await trx
           .insertInto('users')
           .values({
-            email: `${key}@demobank.test`,
+            email: emailOf(key),
             full_name: name,
             role: 'CUSTOMER',
             password_hash: passwordHash,
