@@ -7,6 +7,7 @@ import type { TokenService } from '../auth/tokens';
 import type { Db, Severity } from '../db/database';
 import { AppError } from '../http/errors';
 import { parse } from '../http/validate';
+import { reportedByCustomer } from '../monitoring/payment-reports';
 
 const DAY_MS = 86_400_000;
 const periodSchema = z.strictObject({ from: z.iso.date(), to: z.iso.date() });
@@ -35,7 +36,15 @@ function period({ from, to }: z.infer<typeof periodSchema>) {
   if (days < 1 || days > 366) {
     throw new AppError(400, 'VALIDATION', 'Choose a period of 1 to 366 calendar days.');
   }
-  return { from, to, start, end: new Date(start.getTime() + days * DAY_MS), days };
+  return {
+    from,
+    to,
+    start,
+    end: new Date(start.getTime() + days * DAY_MS),
+    days,
+    /** Where the period of the same length begins that ends when this one starts. */
+    before: new Date(start.getTime() - days * DAY_MS),
+  };
 }
 
 export interface OverviewRow {
@@ -64,6 +73,15 @@ export interface OverviewRow {
   unassignedAlerts: number;
   workload: { id: string; fullName: string; openAlerts: number; openCases: number }[];
   daily: { day: string; transactions: number; valuePaise: number; alerts: number }[];
+  /** The same figures for the period of the same length that ended when this one started. */
+  periodBefore: Pick<
+    OverviewRow,
+    'transactions' | 'transactionValuePaise' | 'alertsCreated' | 'dispositionMedianSeconds'
+  >;
+  /** Weekday 1 is Monday. A part of the day is four hours long, and part 0 starts at midnight. */
+  busyTimes: { weekday: number; part: number; transactions: number; valuePaise: number }[];
+  /** Rule codes, and REPORTED for what customers told the bank. An alert can have several. */
+  alertReasons: { code: string; alerts: number }[];
 }
 
 function share(numerator: number, denominator: number): number | null {
@@ -71,8 +89,22 @@ function share(numerator: number, denominator: number): number | null {
 }
 
 function overviewSource(dates: ReturnType<typeof period>, mine: string | null) {
-  const { from, start, end, days } = dates;
+  const { from, start, end, days, before } = dates;
   const all = mine === null;
+  const posted = (since: Date, until: Date) => sql`
+      select t.id, t.posted_at, t.amount_paise
+      from transactions t
+      where t.posted_at >= ${since} and t.posted_at < ${until}
+        and (${all} or exists (
+          select 1 from accounts
+          where accounts.id in (t.source_account_id, t.target_account_id)
+            and customer_id in (select id from scoped_customers)
+        ))`;
+  const created = (since: Date, until: Date) => sql`
+      select * from scoped_alerts where created_at >= ${since} and created_at < ${until}`;
+  const closed = (since: Date, until: Date) => sql`
+      select * from scoped_alerts
+      where status = 'CLOSED' and closed_at >= ${since} and closed_at < ${until}`;
   return sql`
     with scoped_alerts as (
       select * from alerts where ${all} or assignee_id = ${mine}
@@ -82,22 +114,14 @@ function overviewSource(dates: ReturnType<typeof period>, mine: string | null) {
       select id, created_at from customers c where ${all}
          or exists (select 1 from scoped_alerts a where a.customer_id = c.id)
          or exists (select 1 from scoped_cases i where i.customer_id = c.id)
-    ), period_alerts as (
-      select * from scoped_alerts where created_at >= ${start} and created_at < ${end}
+    ), period_alerts as (${created(start, end)}
+    ), earlier_alerts as (${created(before, start)}
     ), open_alerts as (
       select * from scoped_alerts where status <> 'CLOSED'
-    ), closed_alerts as (
-      select * from scoped_alerts
-      where status = 'CLOSED' and closed_at >= ${start} and closed_at < ${end}
-    ), period_transactions as (
-      select t.id, t.posted_at, t.amount_paise
-      from transactions t
-      where t.posted_at >= ${start} and t.posted_at < ${end}
-        and (${all} or exists (
-          select 1 from accounts
-          where accounts.id in (t.source_account_id, t.target_account_id)
-            and customer_id in (select id from scoped_customers)
-        ))
+    ), closed_alerts as (${closed(start, end)}
+    ), earlier_closed_alerts as (${closed(before, start)}
+    ), period_transactions as (${posted(start, end)}
+    ), earlier_transactions as (${posted(before, start)}
     ), period_evaluations as (
       select e.id, e.transaction_id, e.customer_id, e.created_at,
         extract(epoch from (e.created_at - t.posted_at))::double precision as seconds
@@ -142,11 +166,33 @@ function overviewSource(dates: ReturnType<typeof period>, mine: string | null) {
     ), daily_alerts as (
       select (created_at at time zone 'Asia/Kolkata')::date as day, count(*) as alerts
       from period_alerts group by 1
+    ), times as (
+      select extract(isodow from local_time)::int as weekday,
+             extract(hour from local_time)::int / 4 as part,
+             count(*) as transactions, sum(amount_paise) as value_paise
+      from (
+        select posted_at at time zone 'Asia/Kolkata' as local_time, amount_paise
+        from period_transactions
+      ) moved
+      group by 1, 2
+    ), reasons as (
+      select code, count(*) as alerts
+      from (
+        select id, unnest(rule_codes) as code from period_alerts
+        union
+        select id, 'REPORTED' from period_alerts as alerts where ${reportedByCustomer}
+      ) found
+      group by code
     ), days as (
       select ${from}::date + offsets.day as day
       from generate_series(0, ${days - 1}) as offsets(day)
     )`;
 }
+
+const timeToDecision = (alerts: 'closed_alerts' | 'earlier_closed_alerts') => sql`
+      (select percentile_cont(0.5) within group (
+         order by extract(epoch from (closed_at - created_at))
+      ) from ${sql.table(alerts)})`;
 
 async function calculateOverview(
   db: Db,
@@ -167,9 +213,7 @@ async function calculateOverview(
       (select count(*) from suspicious_ids) as "suspiciousTransactions",
       (select count(*) from period_warnings) as "warnedPayments",
       (select count(*) from period_warnings where transaction_id is null) as "stoppedPayments",
-      (select percentile_cont(0.5) within group (
-         order by extract(epoch from (closed_at - created_at))
-      ) from closed_alerts) as "dispositionMedianSeconds",
+      ${timeToDecision('closed_alerts')} as "dispositionMedianSeconds",
       (select jsonb_build_object(
         'LOW', count(*) filter (where level = 'LOW'),
         'MEDIUM', count(*) filter (where level = 'MEDIUM'),
@@ -182,7 +226,19 @@ async function calculateOverview(
       ) order by d.day)
        from days d
        left join daily_transactions t on t.day = d.day
-       left join daily_alerts a on a.day = d.day) as daily`;
+       left join daily_alerts a on a.day = d.day) as daily,
+      jsonb_build_object(
+        'transactions', (select count(*) from earlier_transactions),
+        'transactionValuePaise', (select coalesce(sum(amount_paise), 0) from earlier_transactions),
+        'alertsCreated', (select count(*) from earlier_alerts),
+        'dispositionMedianSeconds', ${timeToDecision('earlier_closed_alerts')}
+      ) as "periodBefore",
+      (select coalesce(jsonb_agg(jsonb_build_object(
+        'weekday', weekday, 'part', part, 'transactions', transactions, 'valuePaise', value_paise
+      ) order by part, weekday), '[]'::jsonb) from times) as "busyTimes",
+      (select coalesce(jsonb_agg(jsonb_build_object(
+        'code', code, 'alerts', alerts
+      ) order by alerts desc, code), '[]'::jsonb) from reasons) as "alertReasons"`;
   const operations = sql`
       (select jsonb_build_object(
         'LOW', count(*) filter (where level = 'LOW'),

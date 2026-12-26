@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, it } from 'vitest';
 import { buildApp, createUser, db, resetDb, signIn } from './helpers';
+import { customer, openAccount, staff, type Customer } from './reported-payments';
 
 const app = buildApp();
 const start = new Date('2026-05-01T18:30:00Z');
@@ -26,6 +27,14 @@ it('reports null ratios at zero and enforces separate analytics role permissions
     falsePositiveShare: null,
     evaluationLagP95Seconds: null,
     daily: [{ day: period.from, transactions: 0, valuePaise: 0, alerts: 0 }],
+    periodBefore: {
+      transactions: 0,
+      transactionValuePaise: 0,
+      alertsCreated: 0,
+      dispositionMedianSeconds: null,
+    },
+    busyTimes: [],
+    alertReasons: [],
   });
   await request(app).get('/api/v1/analytics/overview').query(period).set(admin).expect(403);
   await request(app).get('/api/v1/analytics/rules').query(period).set(investigator).expect(403);
@@ -222,4 +231,124 @@ it('uses IST boundaries and counts the same confirmed alert once for each matche
     ['R03', null, 1, 1],
     ['R03', 1, 1, 1],
   ]);
+});
+
+it('compares with the period before, and tells when money moved and why alerts came', async () => {
+  const { id: investigatorId, auth } = await staff('INVESTIGATOR');
+  const asha = await customer('Asha Rao');
+  const ravi = await customer('Ravi Kumar');
+  const savings = {
+    [asha.id]: (await openAccount(asha.id)).id,
+    [ravi.id]: (await openAccount(ravi.id)).id,
+  };
+  const indian = (time: string) => new Date(`2026-05-${time}+05:30`);
+  const move = (who: Customer, time: string, amount_paise: number) =>
+    db
+      .insertInto('transactions')
+      .values({
+        type: 'TRANSFER',
+        channel: 'ONLINE',
+        amount_paise,
+        source_account_id: who.account.id,
+        target_account_id: savings[who.id]!,
+        purpose_code: 'OTHER',
+        initiated_by: who.userId,
+        posted_at: indian(time),
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+  const raise = (who: Customer, rule_codes: string[], time: string, closed?: string) =>
+    db
+      .insertInto('alerts')
+      .values({
+        customer_id: who.id,
+        level: 'HIGH',
+        score: 60,
+        rule_codes,
+        created_at: indian(time),
+        ...(who === asha && { assignee_id: investigatorId }),
+        ...(closed
+          ? { status: 'CLOSED', disposition: 'FALSE_POSITIVE', closed_at: indian(closed) }
+          : { status: who === asha ? 'IN_REVIEW' : 'NEW' }),
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+
+  // The period is Monday 4 and Tuesday 5 May. The two days before are 2 and 3 May.
+  await move(asha, '01T23:59:59.999', 1);
+  await move(asha, '02T00:00:00', 500);
+  await move(ravi, '03T23:59:59.999', 700);
+  await move(asha, '04T00:00:00', 1_000);
+  await move(ravi, '04T08:00:00', 3_000);
+  await move(asha, '04T11:59:59.999', 2_000);
+  const reported = await move(ravi, '05T20:00:00', 4_000);
+  await move(ravi, '06T00:00:00', 9_000);
+  await raise(ravi, ['R02'], '03T10:00:00', '03T11:00:00');
+  await raise(asha, ['R01', 'R07'], '04T10:00:00', '05T12:00:00');
+  const told = await raise(ravi, ['R07'], '05T20:30:00');
+  await db
+    .insertInto('payment_reports')
+    .values({
+      transaction_id: reported.id,
+      customer_id: ravi.id,
+      alert_id: told.id,
+      reason: 'TRICKED',
+      accounts_locked: 0,
+    })
+    .execute();
+
+  const days = { from: '2026-05-04', to: '2026-05-05' };
+  const read = async (path: string, query: object) =>
+    (
+      await request(app)
+        .get(`/api/v1${path}`)
+        .query({ ...days, ...query })
+        .set(auth)
+        .expect(200)
+    ).body;
+  const activity = await read('/analytics/overview', { section: 'activity' });
+  expect(activity).toMatchObject({
+    transactions: 4,
+    transactionValuePaise: 10_000,
+    alertsCreated: 2,
+    dispositionMedianSeconds: 26 * 3_600,
+    periodBefore: {
+      transactions: 2,
+      transactionValuePaise: 1_200,
+      alertsCreated: 1,
+      dispositionMedianSeconds: 3_600,
+    },
+    busyTimes: [
+      { weekday: 1, part: 0, transactions: 1, valuePaise: 1_000 },
+      { weekday: 1, part: 2, transactions: 2, valuePaise: 5_000 },
+      { weekday: 2, part: 5, transactions: 1, valuePaise: 4_000 },
+    ],
+    alertReasons: [
+      { code: 'R07', alerts: 2 },
+      { code: 'R01', alerts: 1 },
+      { code: 'REPORTED', alerts: 1 },
+    ],
+  });
+  // Each number leads to the alert queue, which has to show just as many.
+  for (const { code, alerts } of activity.alertReasons) {
+    expect((await read('/alerts', { rule: code })).total).toBe(alerts);
+  }
+
+  expect(await read('/analytics/overview', { section: 'activity', scope: 'mine' })).toMatchObject({
+    transactions: 2,
+    periodBefore: {
+      transactions: 1,
+      transactionValuePaise: 500,
+      alertsCreated: 0,
+      dispositionMedianSeconds: null,
+    },
+    busyTimes: [
+      { weekday: 1, part: 0, transactions: 1, valuePaise: 1_000 },
+      { weekday: 1, part: 2, transactions: 1, valuePaise: 2_000 },
+    ],
+    alertReasons: [
+      { code: 'R01', alerts: 1 },
+      { code: 'R07', alerts: 1 },
+    ],
+  });
 });
