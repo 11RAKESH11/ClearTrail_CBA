@@ -90,6 +90,7 @@ export function AlertBell() {
     if (!arrivals.length) return;
     void client.invalidateQueries({ queryKey: ['alerts', user.id] });
     void client.invalidateQueries({ queryKey: ['home', user.id] });
+    void client.invalidateQueries({ queryKey: ['dashboard-overview', user.id] });
   }, [client, data, openAlertId, user.id]);
 
   // One missed check is normal. After several, the bell must not look up to date.
